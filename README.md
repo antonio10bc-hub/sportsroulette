@@ -9,7 +9,7 @@ Un deporte, un rival, un minuto. De 2 a 10 jugadores, cada uno en su móvil. Es 
 
 ## Cómo funciona
 - Antes de cada ronda confirman todos los conectados (fase `listos` y botón de la tabla). Si alguien no responde, a los 20 s quien ya ha confirmado puede seguir sin esperar (`PLANTON`).
-- Cada ronda: ruleta (6 s) → duelo (4,4 s) → partido (40 s y, si hay empate, hasta 17 s de oro) → resultado (7,6 s, con los +1 volando a la tabla: `js/juego/repaso.js`). Los tiempos están en `DUR`, en `js/juego/reglas.js`.
+- Cada ronda: ruleta (6 s) → duelo (4,4 s) → partido (30 s, 40 s, 1 min o el tiempo que elija el anfitrión al crear la sala —`duracion` en `OPCIONES`—, y si hay empate, hasta 17 s de oro) → resultado (7,6 s, con los +1 volando a la tabla: `js/juego/repaso.js`). Los tiempos están en `DUR`, en `js/juego/reglas.js`.
 - Un deporte nuevo son tres piezas: reglas en `js/juego/deportes/`, vista en `js/juego/vista-*.js` y campo en `js/juego/campos.js`.
 - Ronda especial cada tres rondas y al final (`tocaEspecial`): todos a la comba o a las vallas; 2 puntos al primero y 1 al segundo.
 - `js/juego/mano.js`: la mano que enseña el gesto (la primera vez siempre; después, si no se hace nada). `js/juego/caras.js`: reacciones, dibujadas a cuadros en `dibujo.js`.

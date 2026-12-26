@@ -12,9 +12,12 @@ export const RUEDA = ['bolos', 'tenis', 'arco', 'especial', 'baloncesto', 'golf'
 export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
 export const MIN = 2, MAX = 10, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
 export const BOTS = ['Croqueta', 'Aceituna', 'Boquerón', 'Migas', 'Torrija', 'Churro', 'Pepinillo', 'Mojama', 'Regañá'];
-export const OPCIONES = [{ k: 'rondas', t: 'Rondas', valores: [5, 7, 10], valor: 7 }];
+export const OPCIONES = [
+  { k: 'rondas', t: 'Rondas', valores: [5, 7, 10], valor: 7 },
+  { k: 'duracion', t: 'Duración del partido', valores: [30, 40, 60], valor: 40, txt: v => v === 60 ? '1 min' : `${v} s`, otro: { min: 20, max: 180, u: 'segundos' } },
+];
 export const duracion = () => 0;   // acaba por rondas, no por tiempo
-export const DUR = { ruleta: 6, duelo: 4.4, partido: 40, extra: 17, resultado: 7.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
+export const DUR = { ruleta: 6, duelo: 4.4, extra: 17, resultado: 7.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
 
 // EMPAREJAR: grupos de 2 o 3. Se prueban muchos repartos y se queda el que menos repite rival, deporte y trío
 export function tamanos(n, rnd = Math.random) { const o = []; for (let t = n % 2; t * 3 <= n; t += 2) if ((n - t * 3) % 2 === 0) o.push([...Array(t).fill(3), ...Array((n - t * 3) / 2).fill(2)]); return o[rnd() * o.length | 0]; }
@@ -50,10 +53,10 @@ export function tick(room, dt, rnd = Math.random) {
   const g = room.g, T = room.time, t = T - g.ini;
   if (g.fase === 'listos') { if (g.ya || !faltan(room).length) { ronda(room, T, rnd); g.ya = 0; return { ch: true }; } }
   else if (g.fase === 'ruleta') { if (!g.P.length) { if (t > 3) { ronda(room, T, rnd); g.n--; return { ch: true }; } return {}; } if (t >= DUR.ruleta) { g.fase = 'duelo'; g.ini = T; return { ch: true }; } }
-  else if (g.fase === 'duelo') { if (t >= DUR.duelo) { g.fase = 'partido'; g.ini = T; room.left = DUR.partido; for (const P of g.P) P.m = DEPORTES[P.d].nuevo(P.j, T + .4, T + DUR.partido, rnd); return { ch: true }; } }
+  else if (g.fase === 'duelo') { if (t >= DUR.duelo) { g.fase = 'partido'; g.ini = T; room.left = room.opts.duracion; for (const P of g.P) P.m = DEPORTES[P.d].nuevo(P.j, T + .4, T + room.opts.duracion, rnd); return { ch: true }; } }
   else if (g.fase === 'partido') {
-    let ch = false; room.left = Math.max(0, DUR.partido - t); for (const P of g.P) if (!P.m.fin && DEPORTES[P.d].tick(P.m, T, apuntar(g))) { ch = true; if (P.m.fin) P.m.f = T; }
-    if (t > DUR.partido + DUR.extra || g.P.every(P => P.m.fin && T > (P.m.f || 0) + 2)) { cierra(room, T); ch = true; } return { ch };
+    let ch = false; room.left = Math.max(0, room.opts.duracion - t); for (const P of g.P) if (!P.m.fin && DEPORTES[P.d].tick(P.m, T, apuntar(g))) { ch = true; if (P.m.fin) P.m.f = T; }
+    if (t > room.opts.duracion + DUR.extra || g.P.every(P => P.m.fin && T > (P.m.f || 0) + 2)) { cierra(room, T); ch = true; } return { ch };
   } else if (g.n >= room.opts.rondas) { if (t >= DUR.resultado) return { fin: true }; }
   else if (t >= REPASO && (g.ya || !faltan(room).length)) { ronda(room, T, rnd); g.ya = 0; return { ch: true }; }
   return {};
