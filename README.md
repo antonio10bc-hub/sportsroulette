@@ -13,7 +13,7 @@ Un deporte, un rival, un minuto. De 2 a 10 jugadores, cada uno en su móvil. Es 
 - Un deporte nuevo son tres piezas: reglas en `js/juego/deportes/`, vista en `js/juego/vista-*.js` y campo en `js/juego/campos.js`.
 - Ronda especial cada tres rondas y al final (`tocaEspecial`): todos a la comba o a las vallas; 2 puntos al primero y 1 al segundo.
 - `js/juego/mano.js`: la mano que enseña el gesto (la primera vez siempre; después, si no se hace nada). `js/juego/caras.js`: reacciones, dibujadas a cuadros en `dibujo.js`.
-- Calidad adaptable en `mundo.js`: si los fotogramas van lentos se pinta más pequeño; `?lite=1` fuerza la más baja.
+- Calidad adaptable en `mundo.js`: si los fotogramas van lentos se pinta más pequeño y sin sombras; el aspecto de cartón está en `carton.js`; `?lite=1` fuerza la más baja.
 - Música y efectos: `node tools/audio/render.mjs todo`.
 - Cada bola se calcula igual en todos los móviles; por la red solo viaja la jugada.
 

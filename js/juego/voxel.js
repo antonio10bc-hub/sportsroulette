@@ -1,15 +1,16 @@
 // VÓXELES: cajas [ancho, alto, fondo, color, x, y, z, giroY] fundidas en una geometría (como en Pique), bolas y muñecos.
 import * as THREE from 'three';
-const BX = new THREE.BoxGeometry(1, 1, 1), BP = BX.attributes.position, BN = BX.attributes.normal, BI = BX.index.array;
+const BX = new THREE.BoxGeometry(1, 1, 1), BP = BX.attributes.position, BN = BX.attributes.normal, BI = BX.index.array, EJES = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
 export function boxGeo(L) {
-  const p = [], n = [], c = [], ix = [];
+  const p = [], n = [], c = [], e = [], ix = [];   // e: dónde cae cada vértice en su cara y cuánto mide la cara, para pintar los cantos
   L.forEach(([w, h, d, col, x, y, z, ry = 0], k) => { const cs = Math.cos(ry), sn = Math.sin(ry);
-    for (let v = 0; v < 24; v++) { const a = BP.getX(v) * w, b = BP.getZ(v) * d, nx = BN.getX(v), nz = BN.getZ(v); p.push(x + a * cs + b * sn, y + BP.getY(v) * h, z - a * sn + b * cs); n.push(nx * cs + nz * sn, BN.getY(v), nz * cs - nx * sn); c.push((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255); }
+    for (let v = 0; v < 24; v++) { const m = [w, h, d], [, i, j] = EJES[v >> 3], P = [BP.getX(v), BP.getY(v), BP.getZ(v)]; e.push((P[i] + .5) * m[i], (P[j] + .5) * m[j], m[i], m[j]); const a = BP.getX(v) * w, b = BP.getZ(v) * d, nx = BN.getX(v), nz = BN.getZ(v); p.push(x + a * cs + b * sn, y + BP.getY(v) * h, z - a * sn + b * cs); n.push(nx * cs + nz * sn, BN.getY(v), nz * cs - nx * sn); c.push((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255); }
     for (const i of BI) ix.push(k * 24 + i); });
-  const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.setIndex(ix); return g;
+  const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(e, 4)); g.setIndex(ix); return g;
 }
 export const toon = new THREE.MeshLambertMaterial({ vertexColors: true });
-export const solid = g => new THREE.Mesh(Array.isArray(g) ? boxGeo(g) : g, toon);
+export const luz = { sombras: false };   // con sombras de verdad, el muñeco no necesita la mancha del suelo
+export const solid = g => { const m = new THREE.Mesh(Array.isArray(g) ? boxGeo(g) : g, toon); m.castShadow = m.receiveShadow = true; return m; };
 export const mezcla = (c, k) => { const f = s => Math.max(0, Math.min(255, Math.round((c >> s & 255) * k))); return f(16) << 16 | f(8) << 8 | f(0); };   // k < 1 oscurece
 // bola de cuadros: solo la cáscara
 export function bola(r, s, col) { const L = [], m = Math.ceil(r / s), inn = (x, y, z) => x * x + y * y + z * z <= r * r; for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) { const [x, y, z] = [i * s, j * s, k * s]; if (inn(x, y, z) && ![[s, 0, 0], [-s, 0, 0], [0, s, 0], [0, -s, 0], [0, 0, s], [0, 0, -s]].every(o => inn(x + o[0], y + o[1], z + o[2]))) L.push([s, s, s, col(i, j, k), x, y, z]); } return boxGeo(L); }
@@ -42,7 +43,7 @@ export function muneco(id, color) {
     palo() { bd.add(solid([[.07, 1, .07, 0xdfe6ee, 0, -.9, 0], [.09, .3, .09, c, 0, -.5, 0], [.12, .14, .34, 0x8a94a6, 0, -1.4, .1]])); return o; },
     haz(k) { o.gesto = k; o.g = 0; }, 
     frame(dt) {
-      t += dt; corre += (o.corre - corre) * Math.min(1, dt * 12); const w = Math.sin(t * 13), c1 = Math.min(1, Math.abs(corre)); o.g += dt;
+      t += dt; som.visible = !luz.sombras; corre += (o.corre - corre) * Math.min(1, dt * 12); const w = Math.sin(t * 13), c1 = Math.min(1, Math.abs(corre)); o.g += dt;
       pi.rotation.x = w * .9 * c1; pd.rotation.x = -w * .9 * c1; cu.position.y = c1 * Math.abs(w) * .08 + (1 - c1) * Math.sin(t * 2.4) * .02; cu.rotation.set(c1 * .14, 0, 0); G.position.y = o.suelo || 0;
       bi.rotation.set(-w * .8 * c1, 0, .14); bd.rotation.set(w * .8 * c1 - .3, 0, -.14); ca.rotation.y += (o.mira - ca.rotation.y) * Math.min(1, dt * 8); ca.rotation.x = Math.sin(t * 2.4 + 1) * .03; som.position.y = .02;
       const g = o.g; if (o.gesto === 'golpe') { const k = Math.min(1, g / .3), a = k < .35 ? k / .35 : 1 - (k - .35) / .65; bd.rotation.set(-1.35, 0, k * 2.9 - 1.5); cu.rotation.y = k * 1.4 - .7; if (g > .42) o.gesto = ''; else if (a < 0) o.gesto = ''; }
