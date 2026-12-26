@@ -1,0 +1,66 @@
+// VÓXELES: cajas [ancho, alto, fondo, color, x, y, z, giroY] fundidas en una geometría (como en Pique), bolas y muñecos.
+import * as THREE from 'three';
+const BX = new THREE.BoxGeometry(1, 1, 1), BP = BX.attributes.position, BN = BX.attributes.normal, BI = BX.index.array;
+export function boxGeo(L) {
+  const p = [], n = [], c = [], ix = [];
+  L.forEach(([w, h, d, col, x, y, z, ry = 0], k) => { const cs = Math.cos(ry), sn = Math.sin(ry);
+    for (let v = 0; v < 24; v++) { const a = BP.getX(v) * w, b = BP.getZ(v) * d, nx = BN.getX(v), nz = BN.getZ(v); p.push(x + a * cs + b * sn, y + BP.getY(v) * h, z - a * sn + b * cs); n.push(nx * cs + nz * sn, BN.getY(v), nz * cs - nx * sn); c.push((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255); }
+    for (const i of BI) ix.push(k * 24 + i); });
+  const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.setIndex(ix); return g;
+}
+export const toon = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const solid = g => new THREE.Mesh(Array.isArray(g) ? boxGeo(g) : g, toon);
+export const mezcla = (c, k) => { const f = s => Math.max(0, Math.min(255, Math.round((c >> s & 255) * k))); return f(16) << 16 | f(8) << 8 | f(0); };   // k < 1 oscurece
+// bola de cuadros: solo la cáscara
+export function bola(r, s, col) { const L = [], m = Math.ceil(r / s), inn = (x, y, z) => x * x + y * y + z * z <= r * r; for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) { const [x, y, z] = [i * s, j * s, k * s]; if (inn(x, y, z) && ![[s, 0, 0], [-s, 0, 0], [0, s, 0], [0, -s, 0], [0, 0, s], [0, 0, -s]].every(o => inn(x + o[0], y + o[1], z + o[2]))) L.push([s, s, s, col(i, j, k), x, y, z]); } return boxGeo(L); }
+export const bolaTenis = () => bola(.3, .1, (i, j, k) => Math.abs(i * i - k * 2) < 2 && Math.abs(j) < 3 ? 0xffffff : 0xd8ee4a);
+export const bolaBolos = c => bola(.42, .12, (i, j, k) => k > 2 && Math.abs(i) + Math.abs(j - 1) === 1 ? 0x2a1c12 : j > 1 ? mezcla(c, 1.18) : c);
+export const bolaBasket = () => bola(.34, .1, (i, j, k) => !i || !j || Math.abs(Math.abs(i) - Math.abs(k)) < 1 && Math.abs(i) > 1 ? 0x5a2f1a : 0xf08a3c);
+export const bolaGolf = c => bola(.2, .08, (i, j) => j > 1 ? c : 0xffffff);
+export const bolo = () => boxGeo([[.26, .12, .26, 0xe8ecf2, 0, .06, 0], [.36, .34, .36, 0xffffff, 0, .29, 0], [.28, .14, .28, 0xffffff, 0, .53, 0], [.19, .1, .19, 0xf0503c, 0, .65, 0], [.17, .06, .17, 0xffffff, 0, .73, 0], [.19, .06, .19, 0xf0503c, 0, .79, 0], [.24, .18, .24, 0xffffff, 0, .91, 0]]);
+const GS = new THREE.MeshBasicMaterial({ color: 0x120c1e, transparent: true, opacity: .32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+export function sombra(r) { const m = new THREE.Mesh(boxGeo([[r * 2, .01, r * 1.2, 0, 0, 0, 0], [r * 1.2, .01, r * 2, 0, 0, 0, 0]]), GS); m.renderOrder = 1; return m; }
+
+// MUÑECO: mira a +z. El color es el del jugador; la piel y el pelo salen de su nombre en la sala, siempre los mismos
+const PIEL = [0xffd9b8, 0xf0b98d, 0xc98a5a, 0x8a5a3c], PELO = [0x3a2418, 0x7a4526, 0xe8b84a, 0x3d3552, 0xc65a2e, 0xb8b4c0];
+const pica = s => { let h = 7; for (const c of s) h = h * 31 + c.charCodeAt(0) >>> 0; return h; };
+export function muneco(id, color) {
+  const c = parseInt(color.slice(1), 16), h = pica(id), piel = PIEL[h % 4], pelo = PELO[(h >> 3) % 6], est = (h >> 7) % 4, osc = mezcla(c, .72), G = new THREE.Group(), cu = new THREE.Group(); G.add(cu);
+  const parte = (L, x, y, z, p = cu) => { const g = new THREE.Group(); g.position.set(x, y, z); g.add(solid(L)); p.add(g); return g; };
+  const pierna = s => parte([[.24, .3, .26, piel, 0, -.15, 0], [.27, .14, .4, 0xffffff, 0, -.37, .05], [.27, .05, .41, osc, 0, -.44, .05]], s * .17, .46, 0, G);
+  const pi = pierna(-1), pd = pierna(1);
+  parte([[.68, .5, .42, c, 0, .43, 0], [.7, .18, .44, osc, 0, .1, 0], [.7, .07, .44, 0xffffff, 0, .3, 0]], 0, .42, 0);
+  const pl = [[.8, .2, .74, pelo, 0, .72, -.02], [.82, .42, .2, pelo, 0, .45, -.32]]; if (est === 1) pl.push([.26, .26, .26, pelo, 0, .92, -.1]); if (est === 2) pl.push([.2, .6, .5, pelo, -.36, .3, -.14], [.2, .6, .5, pelo, .36, .3, -.14]); if (est === 3) pl.push([.84, .14, .78, c, 0, .62, 0], [.7, .08, .3, osc, 0, .58, .46]);
+  const ca = parte([[.74, .66, .66, piel, 0, .36, 0], ...pl, [.12, .18, .05, 0x2a1c12, -.17, .36, .33], [.12, .18, .05, 0x2a1c12, .17, .36, .33], [.05, .06, .06, 0xffffff, -.15, .41, .335], [.05, .06, .06, 0xffffff, .19, .41, .335], [.2, .06, .05, 0xa8452f, 0, .16, .33]], 0, 1.1, 0);
+  const brazo = s => parte([[.2, .22, .24, c, 0, -.06, 0], [.17, .3, .19, piel, 0, -.3, 0]], s * .44, 1.02, 0), bi = brazo(1), bd = brazo(-1);   // bd: la mano que juega
+  const som = sombra(.42); som.position.y = .02; G.add(som);
+  let t = Math.random() * 6, corre = 0;
+  const o = { G, bd, bi, ca, cu, corre: 0, gesto: '', g: 0, mira: 0, fuerza: 0,
+    raqueta() { bd.add(solid([[.07, .4, .07, 0x3a2418, 0, -.62, 0], [.1, .08, .1, c, 0, -.84, 0], [.5, .08, .07, c, 0, -.9, 0], [.5, .08, .07, c, 0, -1.42, 0], [.08, .56, .07, c, -.25, -1.16, 0], [.08, .56, .07, c, .25, -1.16, 0], [.42, .46, .03, 0xfff6e4, 0, -1.16, 0]])); return o; },
+    pala() { bd.add(solid([[.08, .34, .08, 0x3a2418, 0, -.6, 0], [.44, .1, .1, c, 0, -.8, 0], [.6, .5, .1, c, 0, -1.1, 0], [.44, .1, .1, c, 0, -1.4, 0], [.1, .1, .12, 0xfff6e4, -.12, -1, 0], [.1, .1, .12, 0xfff6e4, .12, -1, 0], [.1, .1, .12, 0xfff6e4, 0, -1.2, 0]])); return o; },
+    arco() { bi.add(solid([[.1, .1, .5, 0x8a5a36, 0, -.48, 0], [.09, .12, .42, 0x8a5a36, 0, -.42, .42], [.09, .12, .42, 0x8a5a36, 0, -.42, -.42], [.08, .12, .3, c, 0, -.3, .72], [.08, .12, .3, c, 0, -.3, -.72], [.02, .02, 1.6, 0xffffff, 0, -.22, 0]])); return o; },
+    palo() { bd.add(solid([[.07, 1, .07, 0xdfe6ee, 0, -.9, 0], [.09, .3, .09, c, 0, -.5, 0], [.12, .14, .34, 0x8a94a6, 0, -1.4, .1]])); return o; },
+    haz(k) { o.gesto = k; o.g = 0; }, 
+    frame(dt) {
+      t += dt; corre += (o.corre - corre) * Math.min(1, dt * 12); const w = Math.sin(t * 13), c1 = Math.min(1, Math.abs(corre)); o.g += dt;
+      pi.rotation.x = w * .9 * c1; pd.rotation.x = -w * .9 * c1; cu.position.y = c1 * Math.abs(w) * .08 + (1 - c1) * Math.sin(t * 2.4) * .02; cu.rotation.set(c1 * .14, 0, 0); G.position.y = o.suelo || 0;
+      bi.rotation.set(-w * .8 * c1, 0, .14); bd.rotation.set(w * .8 * c1 - .3, 0, -.14); ca.rotation.y += (o.mira - ca.rotation.y) * Math.min(1, dt * 8); ca.rotation.x = Math.sin(t * 2.4 + 1) * .03; som.position.y = .02;
+      const g = o.g; if (o.gesto === 'golpe') { const k = Math.min(1, g / .3), a = k < .35 ? k / .35 : 1 - (k - .35) / .65; bd.rotation.set(-1.35, 0, k * 2.9 - 1.5); cu.rotation.y = k * 1.4 - .7; if (g > .42) o.gesto = ''; else if (a < 0) o.gesto = ''; }
+      else if (o.gesto === 'arma') { bd.rotation.set(-1.2, 0, -1.4); cu.rotation.y = -.6; }
+      else if (o.gesto === 'lanza') { const k = Math.min(1, g / .28); bd.rotation.x = 1.2 - k * 3.4; cu.rotation.x = .3; if (g > .7) o.gesto = ''; }
+      else if (o.gesto === 'tensa') { cu.rotation.y = 1.1; bi.rotation.set(-1.5, 0, -.1); bi.rotation.z = 1.35; bd.rotation.set(-1.4, 0, .5); ca.rotation.y = -1; }
+      else if (o.gesto === 'dispara') { cu.rotation.y = 1.1; bi.rotation.set(-1.5, 0, 1.35); bd.rotation.set(-1.1, 0, -1.2); ca.rotation.y = -1; if (g > .6) o.gesto = ''; }
+      else if (o.gesto === 'tiro') { const k = Math.min(1, g / .16); bi.rotation.set(-1 - k * 1.9, 0, .1); bd.rotation.set(-1 - k * 1.9, 0, -.1); G.position.y += Math.sin(Math.min(1, g / .45) * Math.PI) * .45; if (g > .55) o.gesto = ''; }
+      else if (o.gesto === 'coge') { bi.rotation.set(-2.5, 0, -.12); bd.rotation.set(-2.5, 0, .12); }
+      else if (o.gesto === 'apunta') { cu.rotation.x = .18; bd.rotation.set(-.35, 0, .35 - o.fuerza * 1.9); bi.rotation.set(-.5, 0, -.5); }
+      else if (o.gesto === 'golf') { const k = Math.min(1, g / .22); cu.rotation.x = .12; cu.rotation.y = -.3 + k * .7; bd.rotation.set(-.35, 0, -1.5 + k * 3.6); bi.rotation.set(-.5, 0, -.5 + k); if (g > .9) o.gesto = ''; }
+      else if (o.gesto === 'salta') { bi.rotation.set(0, 0, 1.9); bd.rotation.set(0, 0, -1.9); pi.rotation.x = .5; pd.rotation.x = .5; }
+      else if (o.gesto === 'vuela') { pi.rotation.x = -1.4; pd.rotation.x = 1.1; bi.rotation.set(1, 0, .2); bd.rotation.set(-1.4, 0, -.2); cu.rotation.x = .3; }
+      else if (o.gesto === 'cae') { const k = Math.min(1, g / .3); cu.rotation.x = k * 1.35; cu.position.y = -k * .22; pi.rotation.x = k * 1.3; pd.rotation.x = k * 1.3; bi.rotation.set(-2.6 * k, 0, .4); bd.rotation.set(-2.6 * k, 0, -.4); G.position.y += Math.sin(k * Math.PI) * .5; }
+      else if (o.gesto === 'gana') { const s = Math.abs(Math.sin(g * 6.5)); G.position.y += s * .75; bi.rotation.set(0, 0, 2.6 + s * .3); bd.rotation.set(0, 0, -2.6 - s * .3); som.position.y = .02 - s * .75; ca.rotation.x = -.15; }
+      else if (o.gesto === 'pierde') { cu.rotation.x = .28; ca.rotation.x = .5; ca.rotation.y = Math.sin(g * 3) * .25; bi.rotation.set(.1, 0, 0); bd.rotation.set(.1, 0, 0); }
+      else if (o.gesto === 'saluda') { bd.rotation.set(0, 0, -2.5 - Math.sin(g * 11) * .35); if (g > 1.6) o.gesto = ''; }
+      if (o.suelo) som.position.y = .02 - G.position.y;
+    } };
+  return o;
+}

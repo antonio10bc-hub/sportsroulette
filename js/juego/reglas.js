@@ -1,0 +1,99 @@
+// REGLAS, sin DOM ni red: rondas, emparejamientos y puntos. Cada deporte lleva las suyas en deportes/. Solo las ejecuta el anfitrión.
+import * as bolos from './deportes/bolos.js';
+import * as tenis from './deportes/tenis.js';
+import * as arco from './deportes/arco.js';
+import * as baloncesto from './deportes/baloncesto.js';
+import * as golf from './deportes/golf.js';
+import * as padel from './deportes/padel.js';
+import * as comba from './deportes/comba.js';
+import * as vallas from './deportes/vallas.js';
+export const DEPORTES = { bolos, tenis, arco, baloncesto, golf, padel, comba, vallas }, ESPECIALES = ['comba', 'vallas'], LISTA = Object.keys(DEPORTES).filter(d => !ESPECIALES.includes(d));
+export const RUEDA = ['bolos', 'tenis', 'arco', 'especial', 'baloncesto', 'golf', 'padel', 'especial'];   // los gajos de la ruleta
+export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
+export const MIN = 2, MAX = 10, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
+export const BOTS = ['Croqueta', 'Aceituna', 'Boquerón', 'Migas', 'Torrija', 'Churro', 'Pepinillo', 'Mojama', 'Regañá'];
+export const OPCIONES = [{ k: 'rondas', t: 'Rondas', valores: [5, 7, 10], valor: 7 }];
+export const duracion = () => 0;   // acaba por rondas, no por tiempo
+export const DUR = { ruleta: 6, duelo: 4.4, partido: 40, extra: 17, resultado: 7.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
+
+// EMPAREJAR: grupos de 2 o 3. Se prueban muchos repartos y se queda el que menos repite rival, deporte y trío
+export function tamanos(n, rnd = Math.random) { const o = []; for (let t = n % 2; t * 3 <= n; t += 2) if ((n - t * 3) % 2 === 0) o.push([...Array(t).fill(3), ...Array((n - t * 3) / 2).fill(2)]); return o[rnd() * o.length | 0]; }
+const par = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+export function empareja(g, ids, rnd = Math.random) {
+  let mejor = null, M = 1e9; const tam = tamanos(ids.length, rnd), us = {};
+  for (let k = 0; k < 240; k++) {
+    const L = [...ids]; for (let i = L.length; i > 1;) { const j = rnd() * i-- | 0; [L[i], L[j]] = [L[j], L[i]]; }
+    const P = [], usa = {}; let c = 0, at = 0;
+    for (const n of tam) { const j = L.slice(at, at += n); for (let a = 0; a < n; a++) { if (n === 3) c += 3 * (g.st[j[a]]?.trios || 0); for (let b = a + 1; b < n; b++) c += 5 * (g.riv[par(j[a], j[b])] || 0) ** 2 + (g.ant?.includes(par(j[a], j[b])) ? 9 : 0); }
+      let d = null, D = 1e9; for (const e of LISTA) { const x = (usa[e] || 0) * 4 + j.reduce((s, i) => s + 2 * (g.st[i]?.d?.[e] || 0) + (g.st[i]?.u === e ? 3 : 0), 0) + rnd(); if (x < D) { D = x; d = e; } } usa[d] = (usa[d] || 0) + 1; c += D; P.push({ d, j }); }
+    if (c < M) { M = c; mejor = P; }
+  }
+  return mejor;
+}
+const CERO = () => ({ gana: 0, pierde: 0, trios: 0, bolos: 0, plenos: 0, semis: 0, canal: 0, golpes: 0, finos: 0, fallos: 0, peloteo: 0, dianas: 0, canastas: 0, limpias: 0, hoyos: 0, agua: 0, saltos: 0, vallas: 0, d: {}, u: '' });
+const ficha = (g, id) => g.st[id] ||= CERO();
+function ronda(room, T, rnd) {
+  const g = room.g, ids = room.players.filter(p => p.on || p.bot).map(p => p.id); g.n++; g.fase = 'ruleta'; g.ini = T; g.ok = []; for (const p of room.players) ficha(g, p.id);
+  const esp = tocaEspecial(g.n, room.opts.rondas); g.P = ids.length < 2 ? [] : esp ? [{ d: ESPECIALES[g.e++ % 2], j: ids, m: null }] : empareja(g, ids, rnd); g.sube = {}; if (esp) return; g.ant = [];
+  for (const { d, j } of g.P) { for (const i of j) { const s = ficha(g, i); s.d[d] = (s.d[d] || 0) + 1; s.u = d; if (j.length === 3) s.trios++; } for (const a of j) for (const b of j) if (a < b) { const k = par(a, b); g.riv[k] = (g.riv[k] || 0) + 1; g.ant.push(k); } }
+  for (const p of g.P) p.m = null;
+}
+export function nueva(room, rnd = Math.random) { room.g = { n: 0, fase: 'listos', ini: 0, P: [], ok: [], riv: {}, ant: [], sube: {}, st: {}, e: rnd() * 2 | 0 }; for (const p of room.players) ficha(room.g, p.id); return room.g; }
+// CONFIRMAR: ninguna ronda empieza hasta que todos los conectados dicen que están listos
+export const espera = g => g.fase === 'listos' || g.fase === 'resultado', faltan = room => room.players.filter(p => (p.on || p.bot) && !room.g.ok.includes(p.id));
+const apuntar = g => (id, k, n, max) => { const s = ficha(g, id); s[k] = max ? Math.max(s[k], n) : s[k] + n; };
+function cierra(room, T) {
+  const g = room.g; g.fase = 'resultado'; g.ini = T; g.ok = []; room.left = 0;
+  for (const P of g.P) { const m = P.m; if (!m.fin) DEPORTES[P.d].corta ? DEPORTES[P.d].corta(m) : Object.assign(m, { fin: true, gan: [...m.j] }); for (const id of P.j) { const s = ficha(g, id), w = m.gan.includes(id), n = w ? esEspecial(P.d) ? 2 : 1 : m.seg?.includes(id) ? 1 : 0; s[w ? 'gana' : 'pierde']++; if (n) { const p = room.players.find(q => q.id === id); if (p) { p.score += n; g.sube[id] = n; } } } }
+}
+export function tick(room, dt, rnd = Math.random) {
+  const g = room.g, T = room.time, t = T - g.ini;
+  if (g.fase === 'listos') { if (g.ya || !faltan(room).length) { ronda(room, T, rnd); g.ya = 0; return { ch: true }; } }
+  else if (g.fase === 'ruleta') { if (!g.P.length) { if (t > 3) { ronda(room, T, rnd); g.n--; return { ch: true }; } return {}; } if (t >= DUR.ruleta) { g.fase = 'duelo'; g.ini = T; return { ch: true }; } }
+  else if (g.fase === 'duelo') { if (t >= DUR.duelo) { g.fase = 'partido'; g.ini = T; room.left = DUR.partido; for (const P of g.P) P.m = DEPORTES[P.d].nuevo(P.j, T + .4, T + DUR.partido, rnd); return { ch: true }; } }
+  else if (g.fase === 'partido') {
+    let ch = false; room.left = Math.max(0, DUR.partido - t); for (const P of g.P) if (!P.m.fin && DEPORTES[P.d].tick(P.m, T, apuntar(g))) { ch = true; if (P.m.fin) P.m.f = T; }
+    if (t > DUR.partido + DUR.extra || g.P.every(P => P.m.fin && T > (P.m.f || 0) + 2)) { cierra(room, T); ch = true; } return { ch };
+  } else if (g.n >= room.opts.rondas) { if (t >= DUR.resultado) return { fin: true }; }
+  else if (t >= REPASO && (g.ya || !faltan(room).length)) { ronda(room, T, rnd); g.ya = 0; return { ch: true }; }
+  return {};
+}
+export const partidoDe = (g, id) => g.P.find(P => P.j.includes(id));
+const calla = new Map();   // cuándo mandó cada uno su última cara: una por segundo como mucho
+export function accion(room, p, a) {
+  const g = room.g; if (Number.isInteger(a.emo)) { const f = { k: 'emo', id: p.id, e: a.emo, m: a.m || '' }, u = calla.get(p.id); if (!sanoFx(f) || u !== undefined && Math.abs(room.time - u) < 1) return null; calla.set(p.id, room.time); return { fx: [f], lento: true }; }
+  if (a.listo) { if (!espera(g) || g.n >= room.opts.rondas) return null; if (a.listo === 2) { if (!g.ok.includes(p.id) || room.time - g.ini < PLANTON) return null; g.ya = 1; return {}; } if (a.n !== g.n || g.ok.includes(p.id)) return null; g.ok.push(p.id); return {}; }
+  const P = g.fase === 'partido' && partidoDe(g, p.id); const o = P && DEPORTES[P.d].jugada(P.m, p.id, a, room.time, apuntar(g)); return !o ? null : o === 'lento' ? { lento: true } : {};
+}
+export function bot(room, p, rnd = Math.random) {
+  const g = room.g, t = room.time - g.ini; if (espera(g) && g.n < room.opts.rondas && !g.ok.includes(p.id) && t > (g.fase === 'listos' ? .8 : REPASO) && rnd() < .09) return { a: { listo: 1, n: g.n }, wait: .1 };
+  if (g.fase === 'resultado' && t > 1 && t < 5 && rnd() < .006) { const gano = !!g.sube[p.id]; return { a: { emo: (gano ? [0, 4, 5] : [1, 2, 3])[rnd() * 3 | 0] }, wait: .1 }; }
+  const P = g.fase === 'partido' && partidoDe(g, p.id); return { a: P && !P.m.fin ? DEPORTES[P.d].bot(P.m, p.id, room.time, rnd) : null, wait: .1 };
+}
+export const entra = (room, id) => { ficha(room.g, id); };   // juega desde la ronda siguiente
+export function sale(room, id) {
+  const g = room.g, P = partidoDe(g, id); if (!P || g.fase === 'resultado') return; P.j = P.j.filter(i => i !== id); const m = P.m;
+  if (P.j.length < 2 && !m) { g.P = g.P.filter(q => q !== P); if (P.j.length || !g.P.length) { if (esEspecial(P.d)) g.e--; g.n--; ronda(room, room.time, Math.random); } return; }   // aún no se jugaba: se vuelve a repartir
+  if (m) { m.j = P.j; if (P.j.length < 2) Object.assign(m, { fin: true, gan: [...P.j], f: room.time }); else if ((P.d === 'tenis' || P.d === 'padel') && !m.fin && (m.v.a === id || m.v.de === id)) m.hasta = room.time + .1, m.v = { ...m.v, a: P.j[0], de: P.j[0] }; }
+}
+const F = Number.isFinite, S = s => typeof s === 'string' && s.length < 25;
+export const sana = g => [g.n, g.ini].every(F) && FASES.includes(g.fase) && !!g.st && !!g.riv && Array.isArray(g.ant) && !!g.sube && typeof g.sube === 'object' && Object.values(g.sube).every(F) && F(g.e) && Array.isArray(g.ok) && g.ok.length <= 40 && g.ok.every(S) && Array.isArray(g.P) && g.P.length <= 5
+  && g.P.every(P => P && !!DEPORTES[P.d] && Array.isArray(P.j) && P.j.length <= (esEspecial(P.d) ? MAX : 3) && P.j.every(S) && (P.m ? Array.isArray(P.m.gan) && P.m.gan.every(S) && Array.isArray(P.m.j) && P.m.j.length <= MAX && F(P.m.lim) && DEPORTES[P.d].sana(P.m) : g.fase === 'ruleta' || g.fase === 'duelo'))
+  && Object.values(g.st).every(s => s && Object.keys(CERO()).every(k => k === 'd' || k === 'u' || F(s[k])));
+export const CARAS = 6, sanoFx = f => f.k === 'emo' && S(f.id) && S(f.m) && Number.isInteger(f.e) && f.e >= 0 && f.e < CARAS;   // lo único suelto son las caras; el resto se cuenta en el estado
+// FINAL
+const suma = (room, k) => Object.values(room.g.st).reduce((a, s) => a + s[k], 0), de = k => (p, room) => room.g.st[p.id]?.[k];
+export const resumen = room => [['canastas', 'canasta', 'canastas'], ['bolos', 'bolo derribado', 'bolos derribados'], ['golpes', 'raquetazo', 'raquetazos'], ['saltos', 'salto a la comba', 'saltos a la comba'], ['dianas', 'diana', 'dianas'], ['hoyos', 'hoyo en uno', 'hoyos en uno'], ['plenos', 'pleno', 'plenos'], ['vallas', 'valla tirada', 'vallas tiradas']].map(([k, a, b]) => [suma(room, k), a, b]).filter((x, i) => x[0] || i < 3).slice(0, 3);
+export const DATOS = [
+  ['Rey de los bolos', de('plenos'), 1, n => `${n} ${n === 1 ? 'pleno' : 'plenos'}`],
+  ['Mano caliente', de('limpias'), 3, n => `${n} canastas limpias`],
+  ['Hoyo en uno', de('hoyos'), 1, n => n === 1 ? 'y sin despeinarse' : `${n} veces`],
+  ['Ojo de halcón', de('dianas'), 2, n => `${n} flechas en el centro`],
+  ['Muñeca de oro', de('finos'), 2, n => `${n} golpes perfectos`],
+  ['Friega el canalón', de('canal'), 1, n => `${n} ${n === 1 ? 'bola' : 'bolas'} al canal`],
+  ['Raqueta con agujero', de('fallos'), 3, n => `${n} bolas sin tocar`],
+  ['Pesca con palo', de('agua'), 2, n => `${n} bolas al agua`],
+  ['Leñador de pista', de('vallas'), 3, n => `${n} vallas por el suelo`],
+  ['Pulmón de acero', de('peloteo'), 4, n => `peloteo de ${n} golpes`],
+  ['Remata lo que otros dejan', de('semis'), 2, n => `${n} semiplenos`],
+];
