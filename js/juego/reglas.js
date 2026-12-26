@@ -13,8 +13,8 @@ export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas
 export const MIN = 2, MAX = 10, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
 export const BOTS = ['Croqueta', 'Aceituna', 'Boquerón', 'Migas', 'Torrija', 'Churro', 'Pepinillo', 'Mojama', 'Regañá'];
 export const OPCIONES = [
-  { k: 'rondas', t: 'Rondas', valores: [5, 7, 10], valor: 7 },
-  { k: 'duracion', t: 'Duración del partido', valores: [30, 40, 60], valor: 40, txt: v => v === 60 ? '1 min' : `${v} s`, otro: { min: 20, max: 180, u: 'segundos' } },
+  { k: 'rondas', t: 'Rondas', valores: [5, 7], valor: 7, otro: { min: 3, max: 20, u: 'rondas' } },
+  { k: 'duracion', t: 'Segundos por ronda', valores: [40, 60], valor: 40, txt: v => v === 60 ? '1 min' : `${v} s`, otro: { min: 20, max: 180, u: 'segundos' } },
 ];
 export const duracion = () => 0;   // acaba por rondas, no por tiempo
 export const DUR = { ruleta: 6, duelo: 4.4, extra: 17, resultado: 7.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
