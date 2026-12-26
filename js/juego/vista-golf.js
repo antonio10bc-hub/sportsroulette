@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import { solid, boxGeo, bolaGolf, sombra, muneco } from './voxel.js';
 import { ARRIBA, viento as cartel, barra } from './comun.js';
+import { createBrisa } from './brisa.js';
 import { Golpe, salida, TANDAS, TEE, NADA } from './deportes/golf.js';
 const H = 1 / 120, m1 = d => (d / 100).toFixed(1).replace('.', ',') + ' m';
 export function vistaGolf({ mundo, ids, yo, jug, A, pop, buzz, act }) {
   const G = new THREE.Group(), n = ids.length, C = {}; mundo.actores.add(G); let m = null, sigo = ids.includes(yo) ? yo : ids[0], T = 0, D = null, ap = null, tanda = '', visto = 0;
   const bandera = new THREE.Group(), tela = solid([[.9, .55, .06, 0xf0503c, .5, 0, 0]]); tela.position.y = 2.25; bandera.add(solid([[.08, 2.6, .08, 0xffffff, 0, 1.3, 0], [.62, .03, .3, 0x2a1c12, 0, .015, 0], [.3, .03, .62, 0x2a1c12, 0, .015, 0], [.5, .032, .5, 0x2a1c12, 0, .015, 0]]), tela); G.add(bandera);
+  const brisa = createBrisa({ cam: mundo.cam, ancho: 5.5, carriles: [[2.4, -4], [1.2, 1], [3.6, -8], [1.8, -1.5], [3, 2], [1.4, -6.5], [4.2, -5]] }); G.add(brisa.m);
   const puntos = Array.from({ length: 9 }, () => { const q = new THREE.Mesh(boxGeo([[.16, .16, .16, 0xffffff, 0, 0, 0]]), new THREE.MeshBasicMaterial({ color: 0xffffff })); q.visible = false; G.add(q); return q; });
   const anillo = solid(Array.from({ length: 20 }, (_, i) => [.32, .03, .08, 0xffcf6e, Math.sin(i * Math.PI / 10), .03, Math.cos(i * Math.PI / 10), i * Math.PI / 10])); anillo.visible = false; G.add(anillo);
   ids.forEach((id, i) => { const u = muneco(id, jug(id).color).palo(), c = parseInt(jug(id).color.slice(1), 16), x = (i - (n - 1) / 2) * 1.5, b = solid(bolaGolf(c)), sb = sombra(.18); u.G.position.set(x - .75, 0, TEE + .25); u.G.rotation.y = Math.PI * .62; G.add(u.G, b, sb); C[id] = { u, x, b, sb, s: null, t0: 0, fin: false, tr: 0 }; });
@@ -30,7 +32,7 @@ export function vistaGolf({ mundo, ids, yo, jug, A, pop, buzz, act }) {
     gesto() { if (!puedo() || D) return null; const p = mundo.pantalla(C[yo].x, .2, TEE), y = Math.min(p[1], innerHeight * .68); return { k: 'desliza', x: p[0], y, dx: 0, dy: innerHeight * .19 }; },
     estado: () => ({ d: 'golf', listo: puedo(), m, x0: C[yo].x }),
     frame(dt, ahora) {
-      T = ahora; tela.rotation.y = m ? (m.vi[m.k] < 0 ? Math.PI : 0) + Math.sin(T * 7) * .22 : 0; ver(); if (anillo.visible) anillo.rotation.y += dt;
+      T = ahora; tela.rotation.y = m ? (m.vi[m.k] < 0 ? Math.PI : 0) + Math.sin(T * (4 + Math.abs(m.vi[m.k]) * 6)) * .22 : 0; brisa.frame(dt, m && !m.fin && !m.ver ? m.vi[m.k] : 0); ver(); if (anillo.visible) anillo.rotation.y += dt;
       for (const id of ids) { const c = C[id]; c.u.frame(dt); const s = c.s; if (!s) continue; let k = 0; const bt = s.botes; while (!s.fin && s.t < T - c.t0 && k++ < 500) s.paso(); if (s.botes > bt && !s.fin) { mundo.chispas(s.x, .1, s.z, 4, 1.8, 0xb6ec9a, .09); if (id === sigo) A.bote(); } if (s.fin && !c.fin) para(id); const hun = s.fin && (s.agua || s.hoyo); c.b.visible = !(s.fin && s.agua); c.b.position.set(s.x, hun ? Math.max(-.3, c.b.position.y - dt * 2) : s.y + .04, s.z); c.b.rotation.x -= dt * 9 * (s.fin ? 0 : 1); c.sb.visible = !hun; c.sb.position.set(s.x, .03, s.z); if (!s.fin && s.y > .5 && Math.random() < dt * 34) mundo.chispas(s.x, s.y, s.z, 1, .2, parseInt(jug(id).color.slice(1), 16), .13); if (s.fin) c.b.scale.setScalar(1.35); }
       for (const id of ids) if (!C[id].s) C[id].sb.position.set(C[id].x, .03, TEE);
     },
