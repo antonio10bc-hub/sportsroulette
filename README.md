@@ -18,7 +18,7 @@ Un deporte, un rival, un minuto. De 2 a 10 jugadores, cada uno en su móvil. Es 
 - Cada bola se calcula igual en todos los móviles; por la red solo viaja la jugada.
 
 ## Fases
-1. Hecha: base, bolos y tenis. 2. Hecha: tiro con arco, baloncesto, golf, pádel, comba gigante y vallas. 3. Hecha: caras, música, icono, ayuda y móviles flojos. Pendiente: probar entre móviles reales y publicar.
+1. Hecha: base, bolos y tenis. 2. Hecha: tiro con arco, baloncesto, golf, pádel, comba gigante y vallas. 3. Hecha: caras, música, icono, ayuda y móviles flojos. Publicado en https://sports-roulette.vercel.app. Pendiente: probar entre móviles reales.
 
 ## Dónde está cada cosa
 - **Lo propio de este juego:** `js/juego/` (`reglas`, `pantalla`, `textos`, `fondo`, `piloto`), `css/juego.css`, `img/ayuda/`, `icons/`, `img/enlace.jpg` y los momentos de sonido al final de `js/audio.js`.
