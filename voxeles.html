@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banco de vóxeles</title>
+<meta name="claude:search" content="Banco de pruebas 3D de Sports Roulette: el mismo campo, muñecos y bola con seis tamaños de vóxel, del juego actual al más fino. Se cambia de nivel y de deporte, se gira la cámara y se compara con el actual arrastrando una línea.">
+<style>
+@font-face{font-family:Fredoka;font-weight:700;src:url(fonts/fredoka-latin-700-normal.woff2)}@font-face{font-family:Nunito;font-weight:800;src:url(fonts/nunito-latin-800-normal.woff2)}
+:root{color-scheme:light;--ink:#3d2b1f;--sh:rgba(60,35,15,.4)}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;position:relative;color:var(--ink);font:800 15px/1.25 Nunito,system-ui,sans-serif;background:#4fc3e8;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+button{font:inherit;color:inherit;border:0;border-radius:4px;min-height:44px;padding:0 12px;background:#fff;box-shadow:2px 3px 0 var(--sh);cursor:pointer;white-space:nowrap}button:active{transform:translate(1px,2px);box-shadow:1px 1px 0 var(--sh)}button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}button[aria-pressed=true]{background:#ffcf6e}
+.f{display:flex;gap:7px;flex-wrap:wrap}
+#arriba{position:absolute;top:10px;left:10px;right:10px;pointer-events:none}#arriba button{pointer-events:auto}
+#abajo{position:absolute;left:0;right:0;bottom:0;padding:10px 12px 14px;background:#fbf6ea;box-shadow:0 -3px 0 var(--sh)}#abajo>div{max-width:760px;margin:0 auto}
+#info{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px!important}#nom{font:700 21px/1.1 Fredoka}#dat{font-size:14px;margin-bottom:9px!important;min-height:2.5em}#fps{font-size:14px;white-space:nowrap}
+#niv{display:grid;grid-template-columns:1.5fr repeat(5,1fr);gap:7px;margin-bottom:9px!important}#niv button{padding:0;font:700 18px Fredoka}#niv button:first-child{font-size:15px}
+#corte{position:absolute;top:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none}#corte::before{content:"";position:absolute;inset:0 20px;background:#fff;box-shadow:0 0 0 1px var(--ink)}
+#corte i{position:absolute;left:1px;top:45%;width:42px;height:42px;border-radius:50%;background:#ffcf6e;border:3px solid #fff;box-shadow:2px 3px 0 var(--sh);display:grid;place-items:center;font:700 18px Fredoka}
+#corte b{position:absolute;top:calc(45% + 52px);background:#fff;border-radius:4px;padding:3px 7px;font-size:13px;white-space:nowrap}#corte b:nth-of-type(1){right:30px}#corte b:nth-of-type(2){left:30px}
+#esp{position:absolute;left:50%;top:32%;transform:translateX(-50%);background:#fff;border-radius:4px;padding:9px 15px;box-shadow:2px 3px 0 var(--sh)}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Escena 3D: arrastra para girar, pellizca o usa la rueda para acercar"></canvas>
+<div id="corte" hidden><i>↔</i><b>Actual</b><b id="der"></b></div>
+<div id="arriba" class="f"></div>
+<div id="esp" role="status">Construyendo…</div>
+<div id="abajo"><div id="info"><span id="nom"></span><span id="fps"></span></div><div id="dat"></div><div id="niv"></div><div id="ops" class="f"></div></div>
+<script type="module">
+// BANCO DE VÓXELES: página suelta, el juego no la usa. Reutiliza campos y muñecos del juego y vuelve a esculpir las formas con vóxeles cada vez más pequeños.
+import * as THREE from 'three';
+import { boxGeo, solid, toon, mezcla, muneco, bola, bolaTenis, bolaBolos, bolaBasket, bolaGolf, bolo, sombra } from './js/juego/voxel.js';
+import { CAMPOS, publico } from './js/juego/campos.js';
+import { PINS } from './js/juego/deportes/bolos.js';
+THREE.ColorManagement.enabled = false;
+// g: vóxel del suelo y los árboles; f: vóxel de muñecos y bolas (en metros)
+const NIVELES = [{ g: .5 }, { g: .25, f: .1 }, { g: 1 / 6, f: .07 }, { g: .125, f: .05 }, { g: 1 / 12, f: .035 }, { g: .0625, f: .025 }], NOMBRE = ['Actual', 'Nivel 1', 'Nivel 2', 'Nivel 3', 'Nivel 4', 'Nivel 5'];
+const { abs, hypot, floor, max, min, sin, cos, PI, round, ceil } = Math, $ = i => document.getElementById(i);
+const ruido = (x, y, z = 0) => { const s = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5; return s - floor(s); };
+// ruido suave, para que las formas grandes no dependan del tamaño del vóxel
+const suave = (x, z) => { const i = floor(x), k = floor(z), u = x - i, v = z - k; return (ruido(i, k) * (1 - u) + ruido(i + 1, k) * u) * (1 - v) + (ruido(i, k + 1) * (1 - u) + ruido(i + 1, k + 1) * u) * v; };
+
+// ---- Malla: caras sueltas con color, y caras iguales vecinas fundidas en una
+// E: las caras se pisan un pelo: sin rendijas entre vecinas de distinto tamaño
+const malla = (E = .0015) => { const p = [], n = [], c = [], ix = []; return {
+  cara(o, u, v, d, dir, col, k1 = 1, k2 = 1) { const b = p.length / 3, N = [0, 0, 0]; N[d] = dir * 127; for (let q = 0; q < 4; q++) { const a = q === 1 || q === 2, e = q > 1, k = e ? k2 : k1; for (let i = 0; i < 3; i++) p.push(o[i] + (a ? u[i] : 0) + (e ? v[i] : 0) + (u[i] ? a ? E : -E : 0) + (v[i] ? e ? E : -E : 0)); n.push(...N); c.push((col >> 16 & 255) * k, (col >> 8 & 255) * k, (col & 255) * k); } dir > 0 ? ix.push(b, b + 1, b + 2, b, b + 2, b + 3) : ix.push(b, b + 2, b + 1, b, b + 3, b + 2); },
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(n), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(c), 3, true)); g.setIndex(ix); return g; } }; };
+// esculpe f(x, y, z) → color, o -1 si está vacío
+function talla(f, [x0, y0, z0, x1, y1, z1], s) {
+  const B = [x0, y0, z0].map(v => floor(v / s + 1e-6)), D = [x1, y1, z1].map((v, i) => ceil(v / s - 1e-6) - B[i]), [nx, ny, nz] = D, V = new Int32Array(nx * ny * nz), P = [1, nx, nx * ny], M = malla();
+  for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let h = 0; h < nx; h++) V[i++] = f((B[0] + h + .5) * s, (B[1] + j + .5) * s, (B[2] + k + .5) * s);
+  for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3, m = new Int32Array(D[u] * D[v]);
+    for (const dir of [1, -1]) for (let q = 0; q < D[d]; q++) {
+      const borde = q + dir < 0 || q + dir >= D[d]; let hay = 0;
+      for (let b = 0, i = 0; b < D[v]; b++) for (let a = 0; a < D[u]; a++, i++) { const t = q * P[d] + a * P[u] + b * P[v], c = V[t]; m[i] = c >= 0 && (borde || V[t + dir * P[d]] < 0) ? c : -1; if (m[i] >= 0) hay = 1; }
+      if (hay) for (let b = 0; b < D[v]; b++) for (let a = 0; a < D[u];) { const i = b * D[u] + a, c = m[i]; if (c < 0) { a++; continue; } let w = 1, h = 1; while (a + w < D[u] && m[i + w] === c) w++; sube: for (; b + h < D[v]; h++) for (let t = 0; t < w; t++) if (m[i + h * D[u] + t] !== c) break sube;
+        for (let y = 0; y < h; y++) m.fill(-1, i + y * D[u], i + y * D[u] + w); const o = [0, 0, 0], U = [0, 0, 0], W = [0, 0, 0]; o[d] = (B[d] + q + (dir > 0)) * s; o[u] = (B[u] + a) * s; o[v] = (B[v] + b) * s; U[u] = w * s; W[v] = h * s; M.cara(o, U, W, d, dir, c); a += w; }
+    } }
+  return M.geo();
+}
+
+// ---- Formas
+const caja = (x, y, z, a, b, c, r) => { const i = abs(x) - a + r, j = abs(y) - b + r, k = abs(z) - c + r; return hypot(max(i, 0), max(j, 0), max(k, 0)) + min(max(i, j, k), 0) - r; };
+const CIFRA = { 1: ['010', '110', '010', '010', '111'], 7: ['111', '001', '010', '010', '010'] };
+const PIEL = [0xffd9b8, 0xf0b98d, 0xc98a5a, 0x8a5a3c], PELO = [0x3a2418, 0x7a4526, 0xe8b84a, 0x3d3552, 0xc65a2e, 0xb8b4c0], pica = s => { let h = 7; for (const c of s) h = h * 31 + c.charCodeAt(0) >>> 0; return h; };   // los mismos de muneco()
+function partes(id, c, s) {
+  const h = pica(id), piel = PIEL[h % 4], pelo = PELO[(h >> 3) % 6], est = (h >> 7) % 4, osc = mezcla(c, .72), som = mezcla(c, .88), p2 = mezcla(piel, .9), pelo2 = mezcla(pelo, 1.22), num = CIFRA[h % 2 ? 1 : 7], fino = s < .06;
+  const cabeza = (x, y, z) => {
+    const Y = y - .36, a = abs(x), cara = caja(x, Y, z, .37, .335, .33, .2), H = caja(x, Y - .05, z + .03, .42, .37, .38, .22);
+    if (est === 1 && hypot(x, y - .92, z + .1) < .16) return y > .95 ? pelo2 : pelo;
+    if (est === 2 && H < .03 && a > .27 && z < .1 && y > 0 && y < .6) return ruido(floor(z * 14), 3) > .6 ? pelo2 : pelo;
+    if (est === 3) { if (z > .24 && z < .62 - a * .35 && a < .33 && y > .52 && y < .52 + max(.06, s)) return osc; if (H < .02 && y > .54) return hypot(x, z) < .06 && y > .7 || y < .6 ? osc : a < .035 || abs(z) < .035 ? som : c; }
+    const fleq = .55 + .05 * sin(x * 17 + h) - .05 * (a > .26);
+    if (H < 0 && (z < -.14 && y > .14 || y > (z > .1 ? fleq : .4 + z * .9))) return ruido(floor((x + z * .4) * 13), 1) > .68 ? pelo2 : pelo;
+    if (hypot((a - .38) * 1.3, y - .32, z + .02) < .1) return hypot(a - .42, y - .32, z - .03) < .055 ? p2 : piel;
+    if (fino && hypot(x, y - .27, z - .33) < .055) return p2;
+    if (cara > 0) return -1;
+    if (z > .2) { const ex = a - .17, ey = y - .36;
+      if (hypot(ex / .075, ey / .105) < 1) return s < .08 && (hypot(x - (x > 0 ? .19 : -.15), y - .41) < .026 || floor(x / s) === floor((x > 0 ? .19 : -.149) / s) && floor(y / s) === floor(.41 / s)) ? 0xffffff : 0x2a1c12;
+      if (s < .04 && abs(ex) < .09 && abs(y - .5 + ex * ex * 4) < .017) return pelo; if (hypot((a - .27) / .065, (y - .22) / .04) < 1) return mezcla(piel, 1) === piel ? (piel & 0xff0000) | ((piel >> 8 & 255) * .78 | 0) << 8 | (piel & 255) * .8 : piel;
+      const my = y - .13 - x * x * 3.4; if (a < .115 && my > -.012 && y < .19) return fino && y > .165 && a < .08 ? 0xffffff : 0xa8452f; if (!fino && a < .1 && abs(y - .16) < s * .5) return 0xa8452f; }
+    return y < .08 ? p2 : piel; };
+  const torso = (x, y, z) => { const a = abs(x);
+    if (y > .66) return hypot(x, z) < .14 ? p2 : -1;
+    if (y < .24) { if (caja(x, y - .12, z, .345, .14, .215, .09) > 0) return -1; return a > .3 && fino ? 0xffffff : y < .03 && fino ? mezcla(osc, .85) : a < .02 && fino && z > 0 ? mezcla(osc, .85) : osc; }
+    const w = .3 + (y - .24) * .1; if (caja(x, y - .43, z, w, .25, .2, .1) > 0) return -1;
+    if (y < .335) return y > .265 || !fino ? 0xffffff : c; if (y > .6 && hypot(x, z) < .2) return 0xffffff;
+    if (z < -.1 && fino) { const q = .045, i = floor(x / q + 1.5), j = floor((.6 - y) / q); if (num[j]?.[2 - i] === '1' && i >= 0 && i < 3) return 0xffffff; }
+    if (z > .1 && fino && hypot(x - .17, y - .52) < .04) return 0xffcf6e; return a > w - .05 && fino ? som : c; };
+  const pierna = (x, y, z) => { if (caja(x, y + .385, z - .05, .135, .085, .21, .06) < 0) return y < -.425 ? osc : fino && abs(y + .385) < .02 && z < .12 ? c : fino && z > .06 && z < .17 && y > -.36 && floor(z / s) % 2 ? 0xb8c0cc : 0xffffff;
+    const r = hypot(x, z); if (y > -.13) return y < 0 && r < .15 ? osc : -1; if (y < -.36) return -1; if (y < -.22) return r < .115 ? fino && y > -.27 && y < -.245 ? c : 0xffffff : -1; return r < .105 ? piel : -1; };
+  const brazo = (x, y, z) => { if (hypot(x, y + .44, z) < .1) return piel; const r = hypot(x, z); if (y > -.17) return hypot(x, max(0, y + .05), z) < .115 ? y < -.14 && fino ? 0xffffff : c : -1; if (y < -.44) return -1; return y < -.32 && y > -.375 && fino ? r < .095 ? c : -1 : r < .08 ? piel : -1; };
+  return { cabeza: [cabeza, [-.5, 0, -.5, .5, 1.1, .7]], torso: [torso, [-.4, -.05, -.3, .4, .76, .3]], pierna: [pierna, [-.2, -.48, -.22, .2, .02, .32]], brazo: [brazo, [-.15, -.56, -.15, .15, .1, .15]],
+    raqueta: [(x, y, z) => { const t = max(.03, s * .6); if (y > -.84) return hypot(x, z) < max(.035, s * .75) && y < -.4 ? fino && floor((y + x * .5) / .05) % 2 ? 0x5a3a28 : 0x3a2418 : -1; const e = hypot(x / .27, (y + 1.17) / .33), g = max(.14, s / .27); if (y > -.95 && y > -.84 - abs(x) * 1.1 - .06 && y < -.8 - abs(x) * .7 && abs(z) < t) return c; if (e < 1 + g / 2 && e > 1 - g / 2 && abs(z) < t) return fino && abs(x) < .06 && y < -1.3 ? 0xffffff : c; if (e >= 1 || abs(z) > s) return -1; if (z < 0) return -1; const sp = s * 3; return !fino || floor(x / s + 300) % 3 === 0 || floor(y / s + 300) % 3 === 0 ? 0xfff6e4 : -1; }, [-.4, -1.6, -.1, .4, -.4, .1]],
+    palo: [(x, y, z) => { if (caja(x, y + 1.4, z - .1, .07, .075, .17, .05) < 0) return fino && y < -1.44 ? 0x6b7486 : 0x8a94a6; const r = hypot(x, z), g = max(.032, s * .75); return y > -.35 || y < -1.38 ? -1 : y > -.65 ? r < g * 1.25 ? fino && floor(y / .05) % 2 ? osc : c : -1 : r < g ? 0xdfe6ee : -1; }, [-.1, -1.5, -.1, .1, -.34, .3]] };
+}
+const guarda = new Map(), una = (k, f) => { if (!guarda.has(k)) guarda.set(k, f()); return guarda.get(k); };
+function jugador(id, color, arma, n) {
+  const u = muneco(id, color); if (arma) u[arma](); if (!n) return u; const s = NIVELES[n].f, P = partes(id, parseInt(color.slice(1), 16), s), g = k => una(id + color + k + n, () => talla(...P[k], s)), [cu, pi, pd] = u.G.children;
+  const pon = (m, k) => { m.geometry.dispose(); m.geometry = g(k); }; pon(cu.children[0].children[0], 'torso'); pon(u.ca.children[0], 'cabeza'); pon(pi.children[0], 'pierna'); pon(pd.children[0], 'pierna'); pon(u.bi.children[0], 'brazo'); pon(u.bd.children[0], 'brazo'); if (arma) pon(u.bd.children[1], arma); return u;
+}
+const esfera = (r, s, col) => talla((x, y, z) => hypot(x, y, z) < r ? col(x / r, y / r, z / r) : -1, [-r, -r, -r, r, r, r], s);
+const BOLAS = {
+  tenis: s => s ? esfera(.3, s, (x, y, z) => { const l = x * x - z * z * .55 - .28 * (y > 0 ? 1 : -1) * abs(y); return abs(x * .9 + .55 * sin(z * 3) * (abs(y) > .1 ? 1 : 1)) > .5 && abs(abs(x * .9 + .55 * sin(z * 3)) - .62) < max(.09, s * 1.8) ? 0xffffff : ruido(x * 9, y * 9, z * 9) > .75 ? 0xc6de3c : 0xd8ee4a; }) : bolaTenis(),
+  bolos: s => s ? esfera(.42, s, (x, y, z) => z > .7 && [[-.13, .34], [.13, .34], [0, .06]].some(([a, b]) => hypot(x - a, y - b) < max(.085, s)) ? 0x2a1c12 : mezcla(0x4f9fe8, sin(x * 5 + sin(y * 6) * 1.6 + z * 4) > .72 ? 1.22 : 1)) : bolaBolos(0x4f9fe8),
+  baloncesto: s => s ? esfera(.34, s, (x, y, z) => { const t = max(.05, s * 1.5); return abs(x) < t || abs(y) < t || abs(hypot(abs(x) - 1.25, y * .9) - .75) < t ? 0x5a2f1a : ruido(x * 9, y * 9, z * 9) > .8 ? 0xe07c30 : 0xf08a3c; }) : bolaBasket(),
+  golf: s => s ? esfera(.2, s, (x, y, z) => s < .06 && (floor(x * .2 / s + 50) + floor(y * .2 / s + 50) + floor(z * .2 / s + 50)) % 3 === 0 ? 0xdfe5ee : y > .8 ? 0xff6b57 : 0xffffff) : bolaGolf(0xff6b57) };
+const PERFIL = [[0, .1], [.06, .15], [.3, .19], [.5, .155], [.68, .085], [.75, .085], [.88, .125], [.97, .1], [1.02, 0]];
+const pin = s => s ? talla((x, y, z) => { let i = 1; while (i < 8 && PERFIL[i][0] < y) i++; const [a, b] = PERFIL[i - 1], [c, d] = PERFIL[i], k = (y - a) / (c - a), t = k * k * (3 - 2 * k); if (y > 1.02 || hypot(x, z) > max(b + (d - b) * t, s * .72)) return -1; return y < .05 ? 0xdfe5ee : abs(y - .655) < max(.022, s * .45) || abs(y - .755) < max(.022, s * .45) ? 0xf0503c : 0xffffff; }, [-.25, 0, -.25, .25, 1.03, .25], s) : bolo();
+// árbol: copa de bolas con hojas de tres tonos
+const arbol = (h, s) => una('arbol' + h + s, () => talla((x, y, z) => {
+  const b = (sin(x * 9 + h) + sin(y * 10) + sin(z * 9 + 2)) * .035 + (ruido(floor(x / .14), floor(y / .14), floor(z / .14)) - .5) * .09, d = min(hypot(x, (y - 1.25 * h) * 1.5, z) - .8, hypot(x - .3, (y - 1.35 * h) * 1.2, z - .3) - .45, hypot(x + .35, (y - 1.4 * h) * 1.2, z - .1) - .42, hypot(x, y - 1.8 * h, z) - .54, hypot(x, y - 2.2 * h, z) - .3) + b;
+  if (d < 0) { const r = ruido(floor(x / max(s, .08)), floor(y / max(s, .08)), floor(z / max(s, .08))), t = (y / h - 1.1) / 1.2 + (r - .5) * .7; if (s < .13 && r > .988) return 0xff6b57; return t > .72 ? 0x86d873 : t > .3 ? 0x63c15f : t > -.05 ? 0x4fae52 : 0x3f9648; }
+  const g = .13 + max(0, .16 - y) * .5; return y < 1.2 * h && hypot(x, z) < max(g, s) ? sin(Math.atan2(z, x) * 5 + y * 3) > .5 ? 0x74482a : 0x8a5a36 : -1; }, [-1, 0, -1, 1, 2.7 * h, 1], s));
+
+// ---- Piezas sueltas del campo: las cajas grandes se biselan y se parten en tablones; la red pasa a ser de cuerda
+function pieza(b, s, f) {
+  const [w, h, d, c, x, y, z, g = 0] = b; let geo;
+  if (c === 0x24485a) { const t = max(.02, f * .5), sp = max(.13, f * 4), L = []; for (let i = -w / 2 + sp / 2; i < w / 2; i += sp) L.push([t, h, t, c, i, 0, 0]); for (let j = -h / 2; j < h / 2; j += sp) L.push([w, t, t, c, 0, j, 0]); geo = boxGeo(L); }
+  else { const n = [w, h, d].map(v => max(1, round(v / f / (max(w, h, d) > 3 ? 2 : 1)))); if (n[0] * n[1] * n[2] > 3e6 || min(...n) < 3) geo = boxGeo([[w, h, d, c, 0, 0, 0]]);
+    else { const crema = c === 0xfffaf0 || c === 0xe9e2d0, largo = w > d ? 0 : 2, paso = max(4, round(.95 / (w > d ? w / n[0] : d / n[2]))); geo = talla((i, j, k) => { const e = [i, j, k].map((v, q) => v < 1 || v > n[q] - 1); if (e[0] + e[1] + e[2] > 1) return -1; const v = floor(largo ? k : i); return crema && v % paso === 0 ? 0xcfc4aa : crema && !e[1] && floor(j) === floor(n[1] / 2) ? 0xd9cfb8 : c; }, [0, 0, 0, ...n], 1); geo.translate(...n.map(v => -v / 2)); geo.scale(w / n[0], h / n[1], d / n[2]); } }
+  const m = solid(geo); m.position.set(x, y, z); m.rotation.y = g; return m;
+}
+function piezas(L, n, G) { if (!n) return G.add(solid(L)); const { g, f } = NIVELES[n]; for (let i = 0; i < L.length; i++) { const b = L[i]; if (b[3] === 0x8a5a36 && L[i + 1]?.[3] === 0x4fae52) { const m = solid(arbol(+(b[1] / 1.1).toFixed(2), g)); m.position.set(b[4], 0, b[6]); m.rotation.y = floor(ruido(b[4], b[6]) * 4) * PI / 2; G.add(m); i += 3; } else G.add(pieza(b, g, f)); } }
+function publicoDe(S, n, G) {
+  if (!S.length) return; const s = n ? max(NIVELES[n].f * 1.5, .045) : 0, o = new THREE.Object3D(), tc = new THREE.Color(), t = (k, f, b) => una('pub' + k + n, () => talla(f, b, s));
+  const H = n ? [[t('c', (x, y, z) => caja(x, y - .25, z, .27, .27, .18, .1) < 0 || hypot(abs(x) - .27, y - .24, z - .06) < .09 ? 0xffffff : -1, [-.4, 0, -.25, .4, .55, .25]), i => publico(i)],
+    [t('p', (x, y, z) => caja(x, y - .74, z + .02, .25, .23, .24, .12) < 0 && (y > .84 || z < -.06) ? 0xffffff : -1, [-.3, .4, -.3, .3, 1, .3]), i => PELO[i * 5 % 6]],
+    [t('k', (x, y, z) => caja(x, y - .7, z, .22, .2, .21, .11) > 0 ? -1 : z > .12 && hypot((abs(x) - .1) / .035, (y - .73) / .05) < max(1, s * 14) ? 0x2a1c12 : z > .12 && abs(x) < .06 && abs(y - .6) < s * .5 ? 0xa8452f : 0xffffff, [-.3, .45, -.3, .3, .95, .3]), i => PIEL[i * 7 % 4]]]
+    : [[boxGeo([[.56, .5, .4, 0xffffff, 0, .25, 0]]), i => publico(i)], [boxGeo([[.44, .4, .4, 0xf6cfa8, 0, .7, 0], [.48, .14, .44, 0x5a3a28, 0, .94, -.01], [.46, .3, .1, 0x5a3a28, 0, .78, -.2], [.07, .1, .04, 0x2a1c12, -.1, .72, .2], [.07, .1, .04, 0x2a1c12, .1, .72, .2]]), () => 0xffffff]];
+  const M = H.map(([g, c]) => { const m = new THREE.InstancedMesh(g, toon, S.length); m.frustumCulled = false; S.forEach((_, i) => m.setColorAt(i, tc.setHex(c(i)))); G.add(m); return m; });
+  return t => S.forEach(([x, y, z], i) => { o.position.set(x, y + max(0, sin(t * (4 + i % 5) + i * 1.7)) * .12, z); o.rotation.y = Math.atan2(-x, -z); o.scale.setScalar(.9 + i % 3 * .08); o.updateMatrix(); for (const m of M) { m.setMatrixAt(i, o.matrix); m.instanceMatrix.needsUpdate = true; } });
+}
+
+// ---- Suelo: la misma función del juego, leída en casillas más pequeñas; el borde de la isla se redondea
+function suelo(def, n, campo) {
+  const S = NIVELES[n].g, C = 56, K = new Array(C * C), Z = i => (i - C / 2 + .5) * .5; for (let k = 0; k < C; k++) for (let i = 0; i < C; i++) K[k * C + i] = def.suelo(Z(i), Z(k), 2);
+  const q = (i, k) => i < 0 || k < 0 || i >= C || k >= C ? null : K[k * C + i], N = round(28 / S), h = new Float32Array(N * N).fill(-99), b = new Float32Array(N * N), c = new Int32Array(N * N), M = malla(.008), P = i => (i - N / 2 + .5) * S;
+  for (let k = 0, t = 0; k < N; k++) for (let i = 0; i < N; i++, t++) { const x = P(i), z = P(k); let v, fondo;
+    if (!n) { v = q(i, k); if (!v) continue; const r = sin(x * 12.9 + z * 78.2) * 43758.5; fondo = 1 + (r - floor(r)) * 1.1; }
+    else { const u = x / .5 + C / 2 - .5, w = z / .5 + C / 2 - .5, a = floor(u), e = floor(w), fu = u - a, fw = w - e, V = [q(a, e), q(a + 1, e), q(a, e + 1), q(a + 1, e + 1)], W = [(1 - fu) * (1 - fw), fu * (1 - fw), (1 - fu) * fw, fu * fw]; if (V.reduce((s, y, j) => s + (y ? W[j] : 0), 0) < .499) continue;
+      v = def.suelo(x, z, 2); if (!v) { let j = -1; V.forEach((y, m) => { if (y && (j < 0 || W[m] > W[j])) j = m; }); v = [V[j][0], mezcla(V[j][1], .95 + ruido(x, z) * .1)]; }
+      const R = v[1] >> 16 & 255, g = v[1] >> 8 & 255, B = v[1] & 255; if (g > R * 1.2 && g > B * 1.5) { const f = suave(x * 1.3, z * 1.3), r = ruido(x * 3, z * 5); let col = mezcla(v[1], .93 + f * .14), alto = 0; if (campo !== 'golf' || hypot(x, z + 5) > 5.6) { if (r > .93 - f * .08) { alto = S < .1 ? S * (1 + (r > .97)) : S * .6; col = mezcla(col, 1.12); } if (S < .2 && ruido(z, x) > .996) { alto = max(S, .1); col = [0xffffff, 0xffcf6e, 0xff9ec4][floor(r * 3)]; } } v = [v[0] + alto, col]; }
+      fondo = 1 + round(suave(x * 1.6, z * 1.6) * 6) / 6 * 1.4; }
+    h[t] = v[0]; c[t] = v[1]; b[t] = v[0] - fondo - max(0, 1 - hypot(x, z) / 13) * 3.4; if (n) b[t] = round(b[t] / .25) * .25; }
+  for (let k = 0; k < N; k++) for (let i = 0; i < N;) { const t = k * N + i; if (h[t] < -50) { i++; continue; } let w = 1; while (i + w < N && c[t + w] === c[t] && h[t + w] === h[t]) w++; M.cara([P(i) - S / 2, h[t], P(k) - S / 2], [0, 0, S], [w * S, 0, 0], 1, 1, c[t]); i += w; }
+  for (const [di, dk, d, dir] of [[1, 0, 0, 1], [-1, 0, 0, -1], [0, 1, 2, 1], [0, -1, 2, -1]]) for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const t = k * N + i; if (h[t] < -50) continue; const a = i + di, e = k + dk, o = a < 0 || e < 0 || a >= N || e >= N ? -1 : e * N + a, sin_ = o < 0 || h[o] < -50, H = h[t] - b[t], x = P(i) + di * S / 2 - (d ? S / 2 : 0), z = P(k) + dk * S / 2 - (d ? 0 : S / 2);
+    const lado = (y0, y1) => { const k0 = .46 + .34 * (y0 - b[t]) / H, k1 = .46 + .34 * (y1 - b[t]) / H; d ? M.cara([x, y0, z], [S, 0, 0], [0, y1 - y0, 0], 2, dir, c[t], k0, k1) : M.cara([x, y0, z], [0, 0, S], [0, y1 - y0, 0], 0, -dir, c[t], k0, k1); };
+    if (sin_) lado(b[t], h[t]); else { if (h[o] < h[t] - 1e-4) lado(max(h[o], b[t]), h[t]); if (b[o] > b[t] + 1e-4) lado(b[t], min(b[o], h[t])); } }
+  const g = M.geo(), nn = g.attributes.normal; for (let i = 0; i < nn.count; i++) if (nn.getX(i)) nn.setX(i, -nn.getX(i)); return g;   // en x las caras se dan la vuelta
+}
+
+// ---- Deportes: colocan lo suyo y devuelven cómo se mueve. t va en bucle
+const AZUL = '#4f9fe8', ROJO = '#ff6b57';
+const tubo = (n, R, r, y, z, col) => talla((a, b, c) => hypot(hypot(a, c) - R, b) < r ? col : -1, [-R - r, -r, -R - r, R + r, r, R + r], NIVELES[n].f);
+const DEP = {
+  tenis: { n: 'Tenis', dur: 3, cam: [0, 7.4, 15.5, 0, .3, -.6], yo: [-.62, 8.9], monta(G, n) {
+    const a = jugador('demo0', AZUL, 'raqueta', n), b = jugador('demo5', ROJO, 'raqueta', n), q = solid(BOLAS.tenis(NIVELES[n].f)), s = sombra(.26); a.G.position.set(-.62, 0, 8.9); a.G.rotation.y = PI; b.G.position.set(.62, 0, -8.9); G.add(a.G, b.G, q, s);
+    return { u: [a, b], ev: [[0, () => a.haz('golpe')], [1.5, () => b.haz('golpe')], [1.1, () => b.haz('arma')], [2.6, () => a.haz('arma')]], mueve(t) { const k = t % 1.5 / 1.5, d = t < 1.5 ? 1 : -1, B = .7, u = k < B ? k / B : (k - B) / (1 - B); q.position.set(0, k < B ? 1.05 * (1 - u) + .3 * u + 9 * u * (1 - u) : .3 + .75 * u + 1.1 * u * (1 - u), d * (8.4 - 16.8 * k)); q.rotation.x = -d * t * 9; s.position.set(0, .03, q.position.z); } }; } },
+  bolos: { n: 'Bolos', dur: 5, cam: [2.2, 5.2, 14.5, 2.2, .4, -3], yo: [1.15, 7.6], monta(G, n) {
+    const f = NIVELES[n].f, a = jugador('demo0', AZUL, '', n), b = jugador('demo5', ROJO, '', n), gp = pin(f), q = solid(BOLAS.bolos(f)), q2 = solid(q.geometry), L = []; a.G.position.set(1.15, 0, 7.6); b.G.position.set(-3.25, 0, 7.6); a.G.rotation.y = b.G.rotation.y = PI; q2.position.set(-2.2, .42, 6.4); G.add(a.G, b.G, q, q2);
+    for (const cx of [2.2, -2.2]) for (const [x, z] of PINS) { const m = solid(gp); m.position.set(cx + x, 0, z + 6.5); G.add(m); if (cx > 0) L.push([m, z + 6.5]); }
+    return { u: [a, b], ev: [[.05, () => a.haz('lanza')], [2.1, () => a.haz('gana')], [3.7, () => a.haz('')]], mueve(t) { const k = min(1, max(0, t - .2) / 2); q.position.set(2.2 + sin(k * 3.1) * .5, .42, 6 - k * 17.5); q.rotation.x = -k * 40; q.visible = q.position.z > -11.4; L.forEach(([m, z], i) => { const d = max(0, t - 1.85 - (-8.5 - z) * .12), e = min(1, d / .45); m.rotation.set(-e * 1.5, 0, (ruido(i, 4) - .5) * 2.4 * e); m.position.y = d > 0 ? sin(e * PI) * .5 + e * .15 : 0; m.position.z = z - e * .7; m.visible = t < 3.6 || t > 4.3; }); } }; } },
+  baloncesto: { n: 'Baloncesto', dur: 3.2, cam: [0, 5.2, 14.4, 0, 2.6, -1], yo: [-1.25, 5.8], monta(G, n) {
+    const f = NIVELES[n].f, a = jugador('demo0', AZUL, '', n), b = jugador('demo5', ROJO, '', n), q = solid(BOLAS.baloncesto(f)), q2 = solid(q.geometry), AL = 4, K = new THREE.Group(); a.G.position.set(-1.25, 0, 5.8); b.G.position.set(1.25, 0, 5.8); a.G.rotation.y = b.G.rotation.y = PI; b.haz('coge'); q2.position.set(1.25, 1.95, 5.3); K.position.z = -2; G.add(a.G, b.G, q, q2, K);
+    const T = [[2.5, 1.7, .12, 0xffffff, 0, AL + .75, -.72], [2.62, .1, .16, 0x2a1c12, 0, AL + 1.62, -.72], [2.62, .1, .16, 0x2a1c12, 0, AL - .1, -.72], [.1, 1.7, .16, 0x2a1c12, -1.27, AL + .75, -.72], [.1, 1.7, .16, 0x2a1c12, 1.27, AL + .75, -.72], [.9, .08, .14, 0xf0503c, 0, AL + 1.05, -.7], [.9, .08, .14, 0xf0503c, 0, AL + .42, -.7], [.08, .7, .14, 0xf0503c, -.42, AL + .73, -.7], [.08, .7, .14, 0xf0503c, .42, AL + .73, -.7], [.3, .12, .3, 0x2a1c12, 0, AL, -.55], [.3, AL + .8, .3, 0x3a3f8f, 0, (AL + .8) / 2, -1.1], [1.6, .3, 1.2, 0xffcf6e, 0, .15, -1.2]]; piezas(T, n, K);
+    if (n) { const an = solid(tubo(n, .46, max(.045, f * .8), 0, 0, 0xf0503c)), re = solid(talla((x, y, z) => { const R = .43 + y * .26, r = hypot(x, z), a = Math.atan2(z, x) / PI * 8; if (abs(r - R) > f * .75) return -1; const e = max(.12, f * 1.6); return f > .08 || abs((a + y * 9 + 80) % 2 - 1) < e * 2.2 || abs((a - y * 9 + 80) % 2 - 1) < e * 2.2 ? 0xffffff : -1; }, [-.5, -.72, -.5, .5, 0, .5], f)); an.position.y = re.position.y = AL; K.add(an, re); }
+    else { const R = [], M = []; for (let i = 0; i < 12; i++) { const a = i * PI / 6; R.push([.24, .09, .1, 0xf0503c, sin(a) * .46, AL, cos(a) * .46, a]); } for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) { const a = i * PI / 4 + j * .39, r = .42 - j * .07; M.push([.05, .24, .05, 0xffffff, sin(a) * r, AL - .16 - j * .22, cos(a) * r]); } K.add(solid(R), solid(M)); }
+    return { u: [a, b], ev: [[.02, () => a.haz('coge')], [.6, () => a.haz('tiro')], [1.6, () => a.haz('gana')]], mueve(t) { const k = (t - .68) / .95; if (k < 0) q.position.set(-1.25, 1.95, 5.3); else if (k < 1) q.position.set(-1.25 * (1 - k), 2.4 + 1.8 * k + 9 * k * (1 - k), 5.2 - 7.2 * k); else { const d = t - 1.63; q.position.set(0, max(.34, 4.2 - 3 * d - 5 * d * d), -2 + max(0, d - .5) * 1.2); } q.rotation.x = k > 0 ? t * 6 : 0; } }; } },
+  golf: { n: 'Golf', dur: 4.4, cam: [0, 6, 17, 0, .5, -1.5], yo: [-1.5, 9.25], monta(G, n) {
+    const f = NIVELES[n].f, a = jugador('demo0', AZUL, 'palo', n), b = jugador('demo5', ROJO, 'palo', n), q = solid(BOLAS.golf(f)), q2 = solid(q.geometry); a.G.position.set(-1.5, 0, 9.25); b.G.position.set(0, 0, 9.25); a.G.rotation.y = b.G.rotation.y = PI * .62; b.haz('apunta'); q2.position.set(.75, .2, 9); G.add(a.G, b.G, q, q2);
+    const B = new THREE.Group(); B.position.set(0, 0, -5); G.add(B); let tela;
+    if (!n) { tela = solid([[.9, .55, .06, 0xf0503c, .5, 0, 0]]); B.add(solid([[.08, 2.6, .08, 0xffffff, 0, 1.3, 0], [.62, .03, .3, 0x2a1c12, 0, .015, 0], [.3, .03, .62, 0x2a1c12, 0, .015, 0], [.5, .032, .5, 0x2a1c12, 0, .015, 0]])); }
+    else { tela = solid(talla((x, y, z) => x > 0 && abs(y) < .28 * (1 - x / 1.15) + .02 && abs(z - sin(x * 6) * .06) < max(f * .55, .02) ? hypot(x - .3, y) < .1 && f < .06 ? 0xffffff : 0xf0503c : -1, [0, -.3, -.12, 1, .3, .12], f)); B.add(solid(talla((x, y, z) => hypot(x, z) < max(.035, f * .75) ? floor(y / .43) % 2 && f < .06 ? 0xf0503c : 0xffffff : y < f && hypot(x, z) < .31 ? hypot(x, z) > .31 - f ? 0xffffff : 0x2a1c12 : -1, [-.35, 0, -.35, .35, 2.6, .35], f))); }
+    tela.position.y = 2.25; B.add(tela);
+    return { u: [a, b], ev: [[.02, () => a.haz('apunta')], [.8, () => a.haz('golf')], [2.6, () => a.haz('gana')]], mueve(t) { const k = min(1, max(0, t - .9) / 1.7); a.fuerza = min(1, t); q.position.set(-.75 + .75 * k, k < .75 ? .2 + 17 * (k / .75) * (1 - k / .75) : .2 + 3 * (k - .75) * (1 - k) * 4, 9 - 14 * k); q.visible = t < 2.6 || t > 4.2; tela.rotation.y = sin(t / 4.4 * PI * 6) * .18; } }; } },
+};
+for (const k in DEP) DEP[k].cielo = CAMPOS[k].cielo;
+
+// ---- Pintado: como el del juego (contorno de tinta y cielo de bandas), con la nitidez a elegir
+const lienzo = $('c'), gl = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance' }); gl.setPixelRatio(1); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.autoClear = false; gl.info.autoReset = false;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .3, 400), sol = new THREE.DirectionalLight(0xfff2dc, 2.3); sol.position.set(-18, 40, 26); scene.add(sol, new THREE.HemisphereLight(0xffffff, 0xb8a0c8, 1.9));
+const U = { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2() }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() } };
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D t, d; uniform vec2 px; uniform vec3 a, b; varying vec2 u; float iz(vec2 o){ float z = texture2D(d, u + o * px).r * 2. - 1.; return (400.3 - z * 399.7) / 240.; }
+    void main(){ vec4 c = texture2D(t, u); float w = iz(vec2(0.)), l = iz(vec2(1., 0.)) + iz(vec2(-1., 0.)) + iz(vec2(0., 1.)) + iz(vec2(0., -1.)) - 4. * w; vec3 k = mix(b, a, floor(u.y * 14. + .5) / 14.);
+      c.rgb = c.a < .5 ? k : mix(c.rgb, vec3(.11, .07, .1), smoothstep(.07, .16, -l / w) * (1. - smoothstep(50., 110., 1. / w)) * .92); gl_FragColor = vec4(c.rgb, 1.); }` })); quad.frustumCulled = false;
+const ps = new THREE.Scene(), pc = new THREE.Camera(), rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); ps.add(quad); rt.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); U.t.value = rt.texture; U.d.value = rt.depthTexture;
+
+let dep = 'tenis', niv = 3, comp = false, pixel = false, corte = .5, T = 0, X = 1, Y = 1, sets = [], tarea = 0;
+const mira = new THREE.Vector3(), O = { a: 0, e: .4, r: 18 }; let vista = 'campo', mueve = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+const alto = () => $('abajo').offsetHeight;
+function medida() { const w = innerWidth, h = max(200, innerHeight - alto() + 4), H = round(pixel ? min(h, h > w ? 440 : 560) : min(h * min(2, devicePixelRatio || 1), 1500)); X = max(1, round(H * w / h)); Y = H; lienzo.style.height = h + 'px'; $('corte').style.height = h + 'px'; gl.setSize(X, Y, false); rt.setSize(X, Y); const g = max(1, H / 640); U.px.value.set(g / X, g / Y); cam.aspect = w / h; cam.fov = cam.aspect < .8 ? 62 : 46; cam.updateProjectionMatrix(); }
+function encuadra(v) { vista = v; const D = DEP[dep], [px, py, pz, lx, ly, lz] = D.cam, [x, z] = D.yo; let p; const est = innerWidth / innerHeight < .8;
+  if (v === 'campo') { p = new THREE.Vector3(px, py * (est ? 1.1 : 1), pz * (est ? 1.15 : 1)); mira.set(lx, ly, lz); } else { mira.set(x, v === 'cara' ? 1.35 : .95, z); p = v === 'cara' ? new THREE.Vector3(x + 1, 1.7, z + (est ? 3 : 2.7)) : new THREE.Vector3(x + 1.6, 2.6, z + (est ? 4.6 : 3.9)); }
+  p.sub(mira); O.r = p.length(); O.e = Math.asin(p.y / O.r); O.a = Math.atan2(p.x, p.z); marca(); }
+const camara = () => { cam.position.set(sin(O.a) * cos(O.e), sin(O.e), cos(O.a) * cos(O.e)).multiplyScalar(O.r).add(mira); cam.lookAt(mira); };
+
+function crea(n) {
+  if (sets[n]) return; const G = new THREE.Group(), def = CAMPOS[dep], t0 = performance.now(), az = Math.random; Math.random = () => .3; const m = DEP[dep].monta(G, n); Math.random = az;
+  G.add(solid(suelo(def, n, dep))); piezas(def.piezas(2), n, G); const pub = publicoDe(def.gente(2), n, G); G.traverse(q => { if (q.isGroup || q === G) return; q.frustumCulled = false; }); scene.add(G); let tri = 0; G.traverse(q => { if (q.isMesh) tri += q.geometry.index.count / 3 * (q.count ?? 1); }); sets[n] = { G, m, pub, tri, ms: performance.now() - t0 };
+}
+const limpia = () => { const vivas = new Set(guarda.values()); for (const s of sets) if (s) { scene.remove(s.G); s.G.traverse(m => { if (m.geometry && !vivas.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); } sets = []; };
+function monta() { marca(); $('esp').hidden = !!sets[niv] && (!comp || !!sets[0]); clearTimeout(tarea); tarea = setTimeout(() => { crea(niv); if (comp) crea(0); $('esp').hidden = true; marca(); }, 30); }
+
+// ---- Mandos
+const boton = (raiz, txt, f, k) => { const b = document.createElement('button'); b.textContent = txt; b.onclick = f; if (k) b.id = k; raiz.append(b); return b; };
+const bd = Object.keys(DEP).map(k => [k, boton($('arriba'), DEP[k].n, () => { if (dep === k) return; dep = k; T = 0; limpia(); encuadra(vista); monta(); }, 'd-' + k)]), bn = NIVELES.map((_, i) => boton($('niv'), i || 'Actual', () => { niv = i; monta(); }, 'n-' + i));
+const bv = [['campo', 'Campo'], ['cuerpo', 'Muñeco'], ['cara', 'Cara']].map(([k, t]) => [k, boton($('ops'), t, () => encuadra(k), 'v-' + k)]), bc = boton($('ops'), 'Comparar', () => { comp = !comp; monta(); }, 'comparar'), bp = boton($('ops'), 'Pixelado del juego', () => { pixel = !pixel; medida(); marca(); }, 'pixel'), bm = boton($('ops'), 'Pausa', () => { mueve = !mueve; marca(); }, 'pausa');
+const miles = n => round(n).toLocaleString('es-ES'), coma = v => String(+v.toFixed(1)).replace('.', ',');
+function marca() {
+  const on = (b, v) => b.setAttribute('aria-pressed', v); bd.forEach(([k, b]) => on(b, k === dep)); bn.forEach((b, i) => on(b, i === niv)); bv.forEach(([k, b]) => on(b, k === vista)); on(bc, comp); on(bp, pixel); on(bm, !mueve);
+  const N = NIVELES[niv], s = sets[niv]; $('nom').textContent = NOMBRE[niv]; $('der').textContent = NOMBRE[niv]; $('corte').hidden = !comp || !niv; $('corte').style.left = corte * 100 + '%';
+  $('dat').textContent = (niv ? `Muñeco de ${round(1.95 / N.f)} vóxeles de alto (${coma(N.f * 100)} cm cada uno), suelo de ${coma(N.g * 100)} cm` : 'Como está hoy: muñecos de cajas sueltas y suelo de 50 cm') + (s ? `. ${miles(s.tri)} triángulos.` : '.');
+}
+const dedos = new Map(); let pinza = 0;
+lienzo.addEventListener('pointerdown', e => { lienzo.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); pinza = 0; });
+lienzo.addEventListener('pointermove', e => { const p = dedos.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 1) { O.a -= dx * .007; O.e = max(-.1, min(1.5, O.e + dy * .006)); } else { const [a, b] = [...dedos.values()], d = hypot(a[0] - b[0], a[1] - b[1]); if (pinza) acerca(pinza / d); pinza = d; } });
+for (const k of ['pointerup', 'pointercancel']) lienzo.addEventListener(k, e => { dedos.delete(e.pointerId); pinza = 0; });
+const acerca = k => { O.r = max(1.4, min(45, O.r * k)); }; lienzo.addEventListener('wheel', e => { e.preventDefault(); acerca(Math.exp(e.deltaY * .001)); }, { passive: false });
+let tira = false; $('corte').addEventListener('pointerdown', e => { tira = true; $('corte').setPointerCapture(e.pointerId); }); $('corte').addEventListener('pointermove', e => { if (tira) { corte = max(.04, min(.96, e.clientX / innerWidth)); $('corte').style.left = corte * 100 + '%'; } }); for (const k of ['pointerup', 'pointercancel']) $('corte').addEventListener(k, () => tira = false);
+addEventListener('resize', medida); new ResizeObserver(medida).observe($('abajo'));
+
+let antes = performance.now(), nf = 0, tf = antes;
+function frame(ahora) {
+  requestAnimationFrame(frame); const dt = min(.05, max(0, (ahora - antes) / 1000)); antes = ahora; if (++nf === 40) { $('fps').textContent = round(40000 / max(1, ahora - tf)) + ' fps'; nf = 0; tf = ahora; }
+  const D = DEP[dep], t0 = T, d = mueve ? dt : 0; T += d; const vuelta = T >= D.dur; if (vuelta) T -= D.dur; camara(); U.a.value.setHex(D.cielo[0]); U.b.value.setHex(D.cielo[1]);
+  for (const s of sets) if (s) { if (d) for (const [k, f] of s.m.ev) if (vuelta ? k >= t0 || k < T : k >= t0 && k < T) f(); if (d || !s.ok) { for (const u of s.m.u) u.frame(d); s.m.mueve(T); s.ok = 1; } const yo = s.m.u[0]; yo.giro ??= yo.G.rotation.y; yo.G.rotation.y = vista === 'cara' ? 0 : yo.giro; if (d || !s.pu) { s.pub?.(ahora / 1000); s.pu = 1; } }
+  const doble = comp && niv && sets[0] && sets[niv], c = round(X * corte), pinta = n => { sets.forEach((s, i) => { if (s) s.G.visible = i === n; }); gl.render(scene, cam); };
+  gl.setRenderTarget(rt); rt.scissorTest = false; gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear();
+  if (doble) { rt.scissorTest = true; rt.scissor.set(0, 0, c, Y); gl.setRenderTarget(rt); pinta(0); rt.scissor.set(c, 0, X - c, Y); gl.setRenderTarget(rt); pinta(niv); } else if (sets[niv]) pinta(niv);
+  gl.setRenderTarget(null); gl.render(ps, pc);
+}
+medida(); encuadra('campo'); monta(); requestAnimationFrame(frame);
+window.banco = { ve(d, n, v, c = false) { if (d !== dep) { dep = d; limpia(); } niv = n; comp = c; encuadra(v); crea(n); if (c) crea(0); $('esp').hidden = true; marca(); return [sets[n].tri, sets[n].ms | 0]; }, gira(a) { O.a += a; } };
+</script>
+</body>
+</html>
