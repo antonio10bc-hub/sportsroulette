@@ -32,7 +32,7 @@ export function vistaGolf({ mundo, ids, yo, jug, A, pop, buzz, act }) {
     gesto() { if (!puedo() || D) return null; const p = mundo.pantalla(C[yo].x, .2, TEE), y = Math.min(p[1], innerHeight * .68); return { k: 'desliza', x: p[0], y, dx: 0, dy: innerHeight * .19 }; },
     estado: () => ({ d: 'golf', listo: puedo(), m, x0: C[yo].x }),
     frame(dt, ahora) {
-      T = ahora; tela.rotation.y = m ? (m.vi[m.k] < 0 ? Math.PI : 0) + Math.sin(T * (4 + Math.abs(m.vi[m.k]) * 6)) * .22 : 0; brisa.frame(dt, m && !m.fin && !m.ver ? m.vi[m.k] : 0); ver(); if (anillo.visible) anillo.rotation.y += dt;
+      T = ahora; tela.rotation.y = m ? (m.vi[m.k] < 0 ? Math.PI : 0) + Math.sin(T * (4 + Math.abs(m.vi[m.k]) * 6)) * .22 : 0; if (m) mundo.sopla = m.vi[m.k]; brisa.frame(dt, m && !m.fin && !m.ver ? m.vi[m.k] : 0); ver(); if (anillo.visible) anillo.rotation.y += dt;
       for (const id of ids) { const c = C[id]; c.u.frame(dt); const s = c.s; if (!s) continue; let k = 0; const bt = s.botes; while (!s.fin && s.t < T - c.t0 && k++ < 500) s.paso(); if (s.botes > bt && !s.fin) { mundo.chispas(s.x, .1, s.z, 4, 1.8, 0xb6ec9a, .09); if (id === sigo) A.bote(); } if (s.fin && !c.fin) para(id); const hun = s.fin && (s.agua || s.hoyo); c.b.visible = !(s.fin && s.agua); c.b.position.set(s.x, hun ? Math.max(-.3, c.b.position.y - dt * 2) : s.y + .04, s.z); c.b.rotation.x -= dt * 9 * (s.fin ? 0 : 1); c.sb.visible = !hun; c.sb.position.set(s.x, .03, s.z); if (!s.fin && s.y > .5 && Math.random() < dt * 34) mundo.chispas(s.x, s.y, s.z, 1, .2, parseInt(jug(id).color.slice(1), 16), .13); if (s.fin) c.b.scale.setScalar(1.35); }
       for (const id of ids) if (!C[id].s) C[id].sb.position.set(C[id].x, .03, TEE);
     },

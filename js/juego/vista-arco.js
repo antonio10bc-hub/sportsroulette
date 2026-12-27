@@ -40,7 +40,7 @@ export function vistaArco({ mundo, ids, yo, jug, A, pop, buzz, act }) {
       T = ahora; if (m?.b[yo]) sigo = m.b[yo].ya && !m.fin && C[yo].F.every(f => f.ya && T > f.t0 + VUELO + 1) ? ids.find(i => m.b[i] && !m.b[i].ya) || yo : yo; tiembla = Math.max(0, tiembla - dt * 3); const dx = m ? diana(m, T) : 0; disco.position.x = patas.position.x = sd.position.x = dx; disco.rotation.x = Math.sin(tiembla * 22) * tiembla * .09;
       for (const id of ids) { const c = C[id]; c.u.frame(dt); for (const f of c.F) { if (f.ya) continue; const k = (T - f.t0) / VUELO; if (k >= 1) { f.q.position.set(f.dx + f.x, Math.max(.05, Y + f.y), ZD + (Math.hypot(f.x, f.y) > RAD ? -1.4 : 0)); f.q.rotation.set(0, 0, 0); clava(id, f); continue; } const X = c.x + .3, z0 = ZT - 1, u = Math.max(0, k); f.q.position.set(X + (f.dx + f.x - X) * u, 1.5 + (Y + f.y - 1.5) * u + 1.5 * u * (1 - u), z0 + (ZD - z0) * u); f.q.rotation.x = (1 - 2 * u) * .16; f.q.rotation.y = -Math.atan2(f.dx + f.x - X, z0 - ZD); } }
       if (ap) { const t = T - ap.t0, [x, y] = punta(); mira.visible = true; mira.position.set(x, y, ZD + .4); const e = Math.max(.75, 1.9 - t * 2.4); mira.scale.setScalar(e); mira.material.color.setHex(t < .35 ? 0xffffff : t > 3 ? 0xff6b57 : 0x6dff6a); C[yo].u.gesto = 'tensa'; if (t > 6 || T > m.lim + .2) suelta(); }
-      brisa.frame(dt, m && !m.fin && m.b[sigo] ? viento(m, sigo) : 0);
+      if (m?.b[sigo]) mundo.sopla = viento(m, sigo); brisa.frame(dt, m && !m.fin && m.b[sigo] ? viento(m, sigo) : 0);
     },
     final(gan) { mira.visible = false; ap = null; for (const id of ids) C[id].u.haz(gan.includes(id) ? 'gana' : 'pierde'); mundo.animo = 1; },
   };

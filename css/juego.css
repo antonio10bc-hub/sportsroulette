@@ -69,3 +69,4 @@
 .inv #solo,#g-solo{display:none}.solo #g-solo{display:block}.solo .game-in>h2~h2,.solo #g-list,.solo .qr,.solo .game-out{display:none}
 .fDos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fDos .btn{padding-inline:8px}
 @media(max-height:480px){.sr-apu{bottom:62px;padding:7px 10px;gap:5px;left:auto;right:64px;translate:none;width:46vw}.sr-apu button{min-height:44px}.sr-apu small{display:none}#practica .set{width:min(620px,100%);gap:8px}#pr-lista{grid-template-columns:repeat(4,1fr)}#pr-lista button{min-height:48px;font-size:14px}}
+.sr-eco{position:absolute;left:0;top:0;width:64px;height:64px;margin:-32px;border:6px solid #3fc4b4;border-radius:50%;box-shadow:0 0 0 3px #2a1c12,inset 0 0 0 3px #2a1c12;background:rgba(63,196,180,.35);opacity:0;pointer-events:none;z-index:2;transition:opacity .15s}.sr-eco.on{opacity:1}

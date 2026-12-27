@@ -27,6 +27,15 @@ class Sound extends AudioPlayer {
   hierro() { this._fx('wall3', { rate: 1.7 }); } canasta(limpia, racha) { this._fx('pick', { rate: 1.3 }); this._note('glock', (limpia ? 91 : 86) + Math.min(8, racha * 2), { vol: .7 }); }
   golf() { this._fx('wall1', { rate: 1.9 }); this._fx('throw1', { vol: .5, rate: 1.3 }); } agua() { this._fx('settle', { rate: .6 }); this._fx('throw1', { rate: .6, vol: .7 }); } cristal() { this._fx('wall2', { rate: 2, vol: .8 }); }
   salto() { this._fx('keep', { rate: 1.3 }); } cuerda(d) { this._fx('throw1', { vol: .55, rate: Math.min(1.9, 1.35 / Math.max(.5, d) + .2) }); this._fx('wall2', { vol: .5, rate: .8 }); } choca(mia) { this._fx('wall3', { rate: .6, vol: mia ? 1 : .5 }); if (mia) this.playError(); } paso(v) { this._fx('click' + (1 + Math.random() * 3 | 0), { vol: .6, rate: .7 + v * .5 }); }
+  pisa() { this._fx('wall3', { rate: .45 }); this._fx('settle', { rate: .45, vol: .8 }); }   // algo muy grande contra el suelo
+  // TORMENTA: lluvia y truenos hechos de ruido, sin archivos. Se llama en cada fotograma con lo que toca
+  ruido() { if (this._ruido) return this._ruido; const c = this.ctx, b = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return this._ruido = b; }
+  soplo(tipo, hz, loop) { const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruido(); s.loop = loop; f.type = tipo; f.frequency.value = hz; g.gain.value = 0; s.connect(f).connect(g).connect(this.sfxBus); s.start(); return { s, f, g: g.gain }; }
+  tormenta(v) {
+    v = v && this.snd && this.ctx?.state === 'running'; if (v === !!this._llueve) return; const t = this.ctx?.currentTime; if (!v) { for (const x of this._llueve) { x.g.setTargetAtTime(0, t, .25); x.s.stop(t + 1.5); } this._llueve = null; return; }
+    const a = this.soplo('highpass', 2600, true), b = this.soplo('bandpass', 420, true); a.g.setTargetAtTime(.045, t, .5); b.g.setTargetAtTime(.16, t, .5); const o = this.ctx.createOscillator(), h = this.ctx.createGain(); o.frequency.value = .27; h.gain.value = 210; o.connect(h).connect(b.f.frequency); o.start(); b.s.onended = () => o.stop(); this._llueve = [a, b];
+  }
+  trueno() { if (!this._llueve) return; const t = this.ctx.currentTime + .25, x = this.soplo('lowpass', 900, false), y = this.soplo('lowpass', 130, true); x.g.setValueAtTime(0, t); x.g.linearRampToValueAtTime(.5, t + .02); x.g.exponentialRampToValueAtTime(.001, t + .5); y.g.setValueAtTime(0, t); y.g.linearRampToValueAtTime(1.3, t + .12); y.g.setTargetAtTime(.5, t + .3, .2); y.g.setTargetAtTime(0, t + .9, .5); y.s.stop(t + 3.4); }
   bote() { this._fx('pick', { vol: .45, rate: .8 }); } aire() { this._fx('throw2', { vol: .7, rate: 1.4 }); }
 }
 export const A = new Sound();
