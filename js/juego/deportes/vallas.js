@@ -1,5 +1,7 @@
 // 110 METROS VALLAS (especial), sin pantalla. Cada móvil corre lo suyo y cuenta por dónde va; aquí se vigila que nadie vaya más rápido de lo posible.
 export const META = 130, VALLAS = Array.from({ length: 9 }, (_, i) => 15 + i * 12.5), BASE = 3.2, TOPE = 6, TOQUE = .92, ROCE = 1.25, AIRE = .55, ALTO = 1.25, MAXV = BASE + TOPE;
+// con HIELO cuesta coger velocidad y cuesta perderla; y si te caes, tardas más en levantarte
+export const firme = hie => hie ? { toque: .55, roce: .55, suelo: .8 } : { toque: TOQUE, roce: ROCE, suelo: .45 };
 export const libra = s => s > .06 && s < AIRE - .05;   // segundos desde el salto en que se pasa la valla limpia
 export const nuevo = (j, T, lim) => ({ j, lim, T0: T, n: j.length, fin: false, gan: [], seg: [], b: Object.fromEntries(j.map((id, i) => [id, { d: 0, v: 0, T, c: 0, m: 0, r: .5 + ((i * 7 + j.length * 3) % 10) / 20 }])) });
 export const puntos = (m, id) => Math.round(m.b[id]?.d || 0);
@@ -13,7 +15,7 @@ export function tick(m, T) { if (m.fin) return false; const h = m.j.map(id => m.
 export function corta(m) { const L = orden(m); m.fin = true; m.gan = L.slice(0, 1); m.seg = m.n > 2 ? L.slice(1, 2) : []; }
 export function bot(m, id, T, rnd) {
   const b = m.b[id]; if (!b || b.m || m.fin || T < m.T0) return null; const dt = T - b.T; if (dt < .32) return null;
-  let v = b.v + (BASE + 1.6 + b.r * 2.6 + (rnd() - .5) * 1.6 - b.v) * Math.min(1, dt * 1.6), d = b.d + v * dt, c = b.c; VALLAS.forEach((h, i) => { if (h > b.d && h <= d && rnd() < .1) { c |= 1 << i; v = 1.5; } });
+  let v = b.v + (BASE + 1.6 + b.r * 2.6 + (rnd() - .5) * 1.6 - b.v) * Math.min(1, dt * (m.hie ? .9 : 1.6)), d = b.d + v * dt, c = b.c; VALLAS.forEach((h, i) => { if (h > b.d && h <= d && rnd() < .1) { if (c) v = 1.5; c |= 1 << i; } });
   return { d, v, c, te: T };
 }
 const N = Number.isFinite;

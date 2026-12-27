@@ -16,7 +16,7 @@ export function cartulina(m, suelo = false) {
   m.customProgramCacheKey = () => 'carton' + suelo; m.needsUpdate = true; return m;
 }
 // acabado de pantalla: pone el cielo detrás, oscurece un poco los rincones y aplica el destello y el gris del repaso
-export const acabado = U => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform sampler2D t, d; uniform vec2 px; uniform float asp, foco, rincon, flash, gris, tor, rayo, seno, sop, tt, nie, nd, noc; uniform vec4 fo; uniform vec3 fb; varying vec2 u; ${RUIDO}
+export const acabado = U => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform sampler2D t, d; uniform vec2 px; uniform float asp, foco, rincon, flash, gris, tor, rayo, seno, sop, tt, nie, nd, noc, fue, fi; uniform vec4 fo; uniform vec3 fb; varying vec2 u; ${RUIDO}
   float iz(vec2 p){ float z = texture2D(d, p).r * 2. - 1.; return (400.3 - z * 399.7) / 240.; }
   float nube(vec2 p, vec2 o, float s){ p = (p - o) / s; float d = min(min(length(p) - .5, length(p - vec2(.55, -.12)) - .38), min(length(p + vec2(.55, .14)) - .36, length(p - vec2(.2, .22)) - .4)); return max(d, -.42 - p.y) * s; }
   // recorte pegado: sombra debajo, canto y papel
@@ -36,9 +36,10 @@ export const acabado = U => new THREE.ShaderMaterial({ depthTest: false, depthWr
   float oclu(float r){ float w = iz(u), z = 1. / w, o = 0.; if (z > 90.) return 1.; for (int i = 0; i < 8; i++) { float a = (float(i) + h1(gl_FragCoord.xy) * .9) * .3927, k = r * w * foco * (i < 4 ? 1. : .45); vec2 v = vec2(cos(a * 2.6), sin(a * 2.6)) * k * px; float m = z - 2. / (iz(u + v) + iz(u - v)); o += smoothstep(.015, r * .55, m) * (1. - smoothstep(r * 1.5, r * 4., m)); } return 1. - o / 8.; }
   void main(){ vec4 c = texture2D(t, u); vec2 pf = u * vec2(asp, 1.);
     // de noche: todo a oscuras menos el foco del suelo (fo) y lo que rodea a la bola (fb)
-    if (noc > .01) { float f = max(smoothstep(1., .82, length((pf - fo.xy) / fo.zw)), smoothstep(1., .55, length(pf - fb.xy) / fb.z)); c.rgb *= mix(vec3(1.), mix(vec3(.20, .24, .42), vec3(1.08, 1.02, .86), f), noc); }
+    if (noc > .01) { float f = max(smoothstep(1., .82, length((pf - fo.xy) / fo.zw)), smoothstep(1., .55, length(pf - fb.xy) / fb.z)) * fi; f = max(f, fue * step(.985, c.r) * step(c.b, .14) * step(.99, c.a));   // el fuego brilla solo: es lo único rojo o naranja puro
+      c.rgb *= mix(vec3(1.), mix(vec3(.20, .24, .42), mix(vec3(1.08, 1.02, .86), vec3(1.25, .82, .48), fue), f), noc); }
     if (c.a < .999) c.rgb += cielo() * (1. - c.a); if (rincon > 0.) c.rgb *= mix(vec3(1.), vec3(1., .93, .86) * oclu(.3), .34);
-    if (noc > .01) { float h = pf.y - fo.y, w = max(.004, fo.z * (1. - h / 1.3)); c.rgb += noc * vec3(1., .94, .74) * .13 * step(0., h) * smoothstep(1., .75, abs(pf.x - fo.x) / w); }
+    if (noc > .01) { float h = pf.y - fo.y, w = max(.004, fo.z * (1. - h / 1.3)); c.rgb += noc * (1. - fue) * vec3(1., .94, .74) * .13 * step(0., h) * smoothstep(1., .75, abs(pf.x - fo.x) / w); }
     // niebla: tapa lo que está a la altura del objetivo (nd) o más lejos; cuánto, lo dice nie
     if (nie > .01) c.rgb = mix(c.rgb, vec3(.86, .90, .93) * (.95 + .07 * fbm(pf * 2.6 + vec2(tt * .16, 0.))), nie * smoothstep(nd * .42, nd * .86, 1. / iz(u)));
     if (tor > .01) c.rgb = mix(c.rgb, vec3(.86, .92, 1.), lluvia() * tor * .62);

@@ -51,4 +51,5 @@ export const CAMPOS = {
 const HI = (x, z) => mezcla(0xbfe6f7, .95 + ruido(Math.floor(x * 1.3 + z * .4), Math.floor(z / 2)) * .1);
 CAMPOS.golfhielo = { ...CAMPOS.golf, suelo(x, z) { const q = CAMPOS.golf.suelo(x, z); return q && (golf(x, z) === 'agua' ? [-.02, HI(x, z)] : golf(x, z) === 'arena' ? q : [q[0], mezcla(q[1], 1.12)]); } };
 CAMPOS.boloshielo = { ...CAMPOS.bolos, suelo(x, z, n) { const q = CAMPOS.bolos.suelo(x, z, n), a = Math.abs(((x + n * 2.2) % 4.4 + 4.4) % 4.4 - 2.2); return q && q[0] === 0 && z < 6.5 && z > -11.8 && a <= 1.5 ? [0, q[1] === 0xa8582c ? 0x5aa9d6 : HI(x, z)] : q; } };
+CAMPOS.vallashielo = { ...CAMPOS.vallas, suelo(x, z, n) { const q = CAMPOS.vallas.suelo(x, z, n); return q && (Math.abs(x) <= n * .65 + .1 ? [0, HI(x, z)] : [q[0], mezcla(q[1], 1.12)]); } };
 export const publico = i => PUB[i * 7 % 8];

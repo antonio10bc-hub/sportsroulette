@@ -10,10 +10,10 @@ import * as vallas from './deportes/vallas.js';
 export const DEPORTES = { bolos, tenis, arco, baloncesto, golf, padel, comba, vallas }, ESPECIALES = ['comba', 'vallas'], LISTA = Object.keys(DEPORTES).filter(d => !ESPECIALES.includes(d));
 export const RUEDA = ['bolos', 'tenis', 'arco', 'especial', 'baloncesto', 'golf', 'padel', 'especial'];   // los gajos de la ruleta
 export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
-// SORPRESAS: desde la ronda 2, una ruleta pequeña de dos gajos dice si el partido es normal o lleva un cambio
-export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], doble: LISTA, niebla: ['arco', 'golf'], canasta: ['baloncesto'], hielo: ['bolos', 'golf'], noche: ['tenis', 'padel'] }, TOCA = .5;
-export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !esEspecial(g.P[0].d), duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : 0);
-const sorpresa = (d, rnd) => { if (rnd() >= TOCA) return ''; const L = Object.keys(SORPRESAS).filter(s => SORPRESAS[s].includes(d)); return L[rnd() * L.length | 0]; };
+// SORPRESAS: desde la ronda 2, una ruleta pequeña de dos gajos dice si el partido es normal o lleva un cambio. La final lo lleva siempre, así que ahí no se gira
+export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], doble: LISTA, niebla: ['arco', 'golf'], canasta: ['baloncesto'], hielo: ['bolos', 'golf', 'vallas'], fuego: ['comba'], noche: ['tenis', 'padel'] }, TOCA = .5;
+export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !g.ult, duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : 0);
+const sorpresa = (d, rnd, fijo) => { if (!fijo && rnd() >= TOCA) return ''; const L = Object.keys(SORPRESAS).filter(s => SORPRESAS[s].includes(d)); return L[rnd() * L.length | 0]; };
 function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie' }[P.s]; if (k) m[k] = 1; return m; }
 // PREMIO de un partido: [quien gana, el segundo]. La última ronda vale el doble, para que se pueda remontar
 export const premio = (g, rondas, P) => { const k = (P.s === 'doble' ? 2 : 1) * (g.n === rondas ? 2 : 1); return esEspecial(P.d) ? [2 * k, k] : [k, 0]; };
@@ -45,9 +45,8 @@ const ficha = (g, id) => g.st[id] ||= CERO();
 function ronda(room, T, rnd) {
   const g = room.g, ids = room.players.filter(p => p.on || p.bot).map(p => p.id); g.n++; g.fase = 'ruleta'; g.ini = T; g.ok = []; g.ap = {}; for (const p of room.players) ficha(g, p.id);
   if (g.pr) { g.fase = 'duelo'; g.sube = {}; g.P = [{ d: g.pr, j: ids, m: null }]; return; }   // práctica: directo al deporte elegido
-  const esp = tocaEspecial(g.n, room.opts.rondas); const toca = ESPECIALES[g.e++ % 2], eli = g.n === room.opts.rondas && g.eli?.d ? g.eli : null; if (!esp) g.e--; g.P = ids.length < 2 ? [] : esp ? [{ d: eli?.d || toca, j: ids, m: null, ...eli && { por: eli.id } }] : empareja(g, ids, rnd); g.sube = {}; if (esp) return; g.ant = [];
+  g.ult = g.n === room.opts.rondas; const esp = tocaEspecial(g.n, room.opts.rondas); const toca = ESPECIALES[g.e++ % 2], eli = g.n === room.opts.rondas && g.eli?.d ? g.eli : null; if (!esp) g.e--; g.P = ids.length < 2 ? [] : esp ? [{ d: eli?.d || toca, j: ids, m: null, ...eli && { por: eli.id } }] : empareja(g, ids, rnd); g.sube = {}; for (const p of g.P) { p.m = null; p.s = g.ult || conMini(g) ? sorpresa(p.d, rnd, g.ult) : ''; } if (esp) return; g.ant = [];
   for (const { d, j } of g.P) { for (const i of j) { const s = ficha(g, i); s.d[d] = (s.d[d] || 0) + 1; s.u = d; if (j.length === 3) s.trios++; } for (const a of j) for (const b of j) if (a < b) { const k = par(a, b); g.riv[k] = (g.riv[k] || 0) + 1; g.ant.push(k); } }
-  for (const p of g.P) { p.m = null; p.s = conMini(g) ? sorpresa(p.d, rnd) : ''; }
 }
 export function nueva(room, rnd = Math.random) { room.g = { n: 0, fase: 'listos', ini: 0, P: [], ok: [], ap: {}, riv: {}, ant: [], sube: {}, st: {}, eli: null, e: rnd() * 2 | 0 }; for (const p of room.players) ficha(room.g, p.id); return room.g; }
 // CONFIRMAR: ninguna ronda empieza hasta que todos los conectados dicen que están listos
