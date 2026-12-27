@@ -1,7 +1,7 @@
 // DIRECTOR de la partida: lleva a cada móvil por ruleta → duelo → partido → resultado, a la misma hora en todos.
 import { mundo, ruleta } from './fondo.js';
 import { TRANSICION } from './mundo.js';
-import { DUR, REPASO, PLANTON, PAR, premio, apostables, acierta, espera, faltan, esEspecial, ESPECIALES } from './reglas.js';
+import { DUR, REPASO, PLANTON, PAR, premio, apostables, acierta, conMini, espera, faltan, esEspecial, ESPECIALES } from './reglas.js';
 import { vistaBolos } from './vista-bolos.js';
 import { vistaTenis, vistaPadel } from './vista-tenis.js';
 import { vistaArco } from './vista-arco.js';
@@ -15,7 +15,7 @@ import { createCaras } from './caras.js';
 import { OJO, TIC } from './dibujo.js';
 import { icono } from './iconos.js';
 import { NOMBRES, LEMAS, HAZ, SORPRESA, dice } from './textos.js';
-const VISTAS = { bolos: vistaBolos, tenis: vistaTenis, padel: vistaPadel, arco: vistaArco, baloncesto: vistaBaloncesto, golf: vistaGolf, comba: vistaComba, vallas: vistaVallas }, TINTE = ['#ff5d8f', '#2fb5e8', '#8ed23f', '#ffb020', '#a06bff'], GIRO = [1, 4.1], RIVAL = [3.1, 4.7], quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const VISTAS = { bolos: vistaBolos, tenis: vistaTenis, padel: vistaPadel, arco: vistaArco, baloncesto: vistaBaloncesto, golf: vistaGolf, comba: vistaComba, vallas: vistaVallas }, TINTE = ['#ff5d8f', '#2fb5e8', '#8ed23f', '#ffb020', '#a06bff'], GIRO = [1, 4.1], RIVAL = [3.1, 4.7], MINI = [4.3, 6.2], quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 // RELOJ común: cada mensaje trae la hora del anfitrión; el que menos ha tardado en llegar es el que manda
@@ -57,7 +57,7 @@ export function createGame({ box: raiz, act, me, A, pop, buzz, S, otroDep }) {
   const quien = () => esp() ? 'Entras en la próxima ronda' : lista(P.j.map(jug)).replace(/, | y /g, ' contra ');
 
   function fase(f, tarde) {   // entra en una fase. tarde: ya iba empezada (acabas de llegar)
-    hechos = {}; firma = firmaH = firmaL = viendo = ''; mundo.apaga(0); mano.empieza(); caras.ve(f !== 'duelo' && f !== 'ruleta'); if (f !== 'partido') repaso = null; dice.t = dice.s = ''; const g = r.g; if (f !== 'partido') cierre = mirar = 0;
+    ruleta.mini.G.visible = false; hechos = {}; firma = firmaH = firmaL = viendo = ''; mundo.apaga(0); mano.empieza(); caras.ve(f !== 'duelo' && f !== 'ruleta'); if (f !== 'partido') repaso = null; dice.t = dice.s = ''; const g = r.g; if (f !== 'partido') cierre = mirar = 0;
     if (f === 'listos') { quita(); P = null; mundo.pon('plaza', 0); box.innerHTML = `<div class="sr-ronda"><small>Ronda</small><b>1</b><small>de ${r.opts.rondas}</small></div><ul class="sr-gente">${r.players.map((p, i) => `<li data-id="${p.id}" style="--c:${p.color};--i:${i}">${esc(p.name)}</li>`).join('')}</ul><div class="sr-listo"></div>`; }
     if (f === 'ruleta') { elige(g.P.findIndex(p => p.j.includes(me()))); quita(); mundo.pon('plaza', 0); box.innerHTML = `<div class="sr-ronda"><small>Ronda</small><b>${g.n}</b><small>de ${r.opts.rondas}</small></div><div class="sr-rival" hidden></div>`; }
     if (f === 'duelo') { if (!P || !g.P.includes(P)) elige(Math.max(0, g.P.findIndex(p => p.j.includes(me())))); monta(); duelo(); }
@@ -80,10 +80,16 @@ export function createGame({ box: raiz, act, me, A, pop, buzz, S, otroDep }) {
     listos(dt, t) { const alto = innerHeight > innerWidth; ruleta.G.visible = true; ruleta.G.scale.setScalar(1); ruleta.pon(t * .35); ruleta.frame(dt); mundo.mira(0, alto ? 4.6 : 4, alto ? 15 : 10.5, 0, alto ? 2.2 : 3.6, 0, 1.6); listos(t); },
     ruleta(dt, t) {
       const g = r.g, k = Math.max(0, Math.min(1, (t - GIRO[0]) / (GIRO[1] - GIRO[0]))), alto = innerHeight > innerWidth, e = $$('.sr-rival'); ruleta.G.visible = true; ruleta.G.scale.setScalar(mundo.campo === 'plaza0' ? Math.max(.001, Math.min(1, g.n === 1 ? 1 : (mundo.avance - .5) * 3)) : .001);
-      if (P && t > GIRO[0] - .05) { if (ruleta.gira(esp() ? 'especial' : P.s ? 'sorpresa' : P.d, g.n * 3 + r.round, k) && k < 1) A.tic(k); } ruleta.frame(dt);
-      mundo.mira(0, alto ? 4.6 : 4, alto ? 15 - k * 2.4 : 10.5, 0, alto ? 3.2 : 3.6, 0, 2.5); if (k >= 1) una('dep', () => { if (!P) return; if (esp()) { A.pleno(); mundo.golpe(1.1); mundo.destello(.7); mundo.chispas(0, 4.5, 1, 110, 9, [0xffcf6e, 0xffffff, 0xb78af0, 0xff9ec4], .24, true); pop('¡Ronda especial!', g.n === r.opts.rondas ? 'La última vale doble' : '', innerWidth / 2, innerHeight * .24); } else { A.great(); mundo.golpe(.5); mundo.destello(.35); mundo.chispas(0, 4, 0, 40, 6, [0xffcf6e, 0xffffff, 0xff6b57], .18); if (P.s) pop('¡Sorpresa!', SORPRESA[P.s][0], innerWidth / 2, innerHeight * .24); } });
+      if (P && t > GIRO[0] - .05) { if (ruleta.gira(esp() ? 'especial' : P.d, g.n * 3 + r.round, k) && k < 1) A.tic(k); } ruleta.frame(dt);
+      mundo.mira(0, alto ? 4.6 : 4, alto ? 15 - k * 2.4 : 10.5, 0, alto ? 3.2 : 3.6, 0, 2.5); if (k >= 1) una('dep', () => { if (!P) return; if (esp()) { A.pleno(); mundo.golpe(1.1); mundo.destello(.7); mundo.chispas(0, 4.5, 1, 110, 9, [0xffcf6e, 0xffffff, 0xb78af0, 0xff9ec4], .24, true); pop('¡Ronda especial!', g.n === r.opts.rondas ? 'La última vale doble' : '', innerWidth / 2, innerHeight * .24); } else { A.great(); mundo.golpe(.5); mundo.destello(.35); mundo.chispas(0, 4, 0, 40, 6, [0xffcf6e, 0xffffff, 0xff6b57], .18); } });
       if (!P) { dice.t = 'Espera un momento'; dice.s = 'Entras en la próxima ronda'; return; }
-      if (t > RIVAL[0] && e) { e.hidden = false; const q = Math.min(1, (t - RIVAL[0]) / (RIVAL[1] - RIVAL[0])), o = mio ? P.j.filter(i => i !== me()) : P.j; if (q < 1) { const L = r.players.filter(p => p.id !== me()), i = Math.floor((1 - (1 - q) ** 2) * 13), p = L[i % L.length];
+      const con = conMini(g), RV = con ? RIVAL.map(x => x + DUR.mini) : RIVAL;
+      if (con && e && t > MINI[0] - .3 && t < RV[0]) {   // la pequeña: ¿partida normal o con cambio?
+        const M = ruleta.mini, u = Math.max(0, Math.min(1, (t - MINI[0]) / (MINI[1] - MINI[0]))), z = Math.min(1, (t - MINI[0] + .3) / .3); if (!M.G.visible) { M.G.visible = true; A.drop(); } M.G.scale.setScalar(Math.max(.01, z * (1 + Math.sin(z * Math.PI) * .25))); if (M.gira(!!P.s, g.n * 7 + r.round + g.P.indexOf(P) * 3, u) && u < 1) A.tic(u);
+        const v = u < 1 ? M.lado : 'fin'; e.hidden = false; if (e.dataset.m !== String(v)) { e.dataset.m = v; e.classList.toggle('ya', u >= 1); e.style.setProperty('--tin', P.s ? '#2f8f86' : '#4f9fe8'); const c = u < 1 ? M.lado : P.s; e.innerHTML = `<small>${NOMBRES[P.d]}</small><b class="esp" style="background:${c ? '#2f8f86' : '#4f9fe8'}">${u < 1 ? c ? 'Cambio especial' : 'Partida normal' : c ? SORPRESA[c][0] : 'Partida normal'}</b>${u < 1 ? '' : `<small>${c ? SORPRESA[c][1] : 'Sin cambios'}</small>`}`; }
+        if (u >= 1) una('mini', () => { buzz(20); if (P.s) { A.great(); mundo.golpe(.5); mundo.destello(.35); mundo.chispas(0, 2.5, .8, 40, 6, [0xffcf6e, 0xffffff, 0x2f8f86], .18); pop('¡Cambio especial!', '', innerWidth / 2, innerHeight * .24); } else A.good(); });
+      } else if (con && t >= RV[0]) una('quita', () => { ruleta.mini.G.visible = false; e?.classList.remove('ya'); });
+      if (t > RV[0] && e) { e.hidden = false; const q = Math.min(1, (t - RV[0]) / (RV[1] - RV[0])), o = mio ? P.j.filter(i => i !== me()) : P.j; if (q < 1) { const L = r.players.filter(p => p.id !== me()), i = Math.floor((1 - (1 - q) ** 2) * 13), p = L[i % L.length];
         if (esp()) { if (e.dataset.i !== String(i)) { e.dataset.i = i; A.tic(q); const d = ESPECIALES[i % 2]; e.innerHTML = `<small>Ronda especial</small><b class="esp">${icono(d)}${NOMBRES[d]}</b>`; } return; } if (e.dataset.i !== String(i)) { e.dataset.i = i; A.tic(q); e.innerHTML = `<small>${NOMBRES[P.d]} contra</small><b style="--c:${p.color}">${esc(p.name)}</b>`; } } else una('riv', () => { e.classList.add('ya'); e.style.setProperty('--tin', tinte()); e.innerHTML = esp() ? `<small>Ronda especial: jugáis todos</small><b class="esp">${icono(P.d)}${NOMBRES[P.d]}</b><small>${P.j.length > 2 ? `${premio(g, r.opts.rondas, P)[0]} puntos al primero, ${premio(g, r.opts.rondas, P)[1]} al segundo` : `Vale ${premio(g, r.opts.rondas, P)[0]} puntos`}</small>` : mio ? `<small>${NOMBRES[P.d]} contra</small>${o.map(i => `<b style="--c:${jug(i).color}">${esc(jug(i).name)}</b>`).join('')}${P.s ? `<small class="sor">${SORPRESA[P.s][0]}: ${SORPRESA[P.s][1].toLowerCase()}</small>` : ''}` : `<small>${NOMBRES[P.d]}</small>${o.map(i => `<b style="--c:${jug(i).color}">${esc(jug(i).name)}</b>`).join('')}`; A.turn(); buzz(mio ? [30, 40, 80] : 20); }); }
     },
     duelo(dt, t) { ruleta.G.visible = mundo.campo === 'plaza0'; if (!vista) return; vista.G.visible = t > TRANSICION - .5; if (t > TRANSICION - .5) una('cae', () => { A.drop(); mundo.golpe(.3); }); vista.G.position.y = Math.max(0, (TRANSICION - .1 - t) * 14); vista.frame(dt, -1); if (t < TRANSICION - .7) mundo.mira(Math.sin(t * .8) * 6, 11, 21, 0, 0, 0, 3); else if (t < DUR.duelo - .9) mundo.mira(...vista.camara('cara')); else { mundo.mira(...vista.camara('juego')); una('fuera', () => $$('.sr-duelo')?.classList.add('fuera')); } },
@@ -103,7 +109,7 @@ export function createGame({ box: raiz, act, me, A, pop, buzz, S, otroDep }) {
     state(room) { r = room; reloj.hora(room.time); const g = room.g, c = g.n + g.fase; if (c !== clave) { const antes = clave; clave = c; fase(g.fase, room.time - g.ini > 1.5 || !antes && g.fase !== 'ruleta'); } if (P && g.fase !== 'ruleta') { const q = g.P.find(p => p.d === P.d && p.j.some(i => P.j.includes(i))); if (q) P = q; if (P.m && vista) vista.state(P.m); } },
     fx(f) { caras.llega(f); },
     frame(dt, room) { r = room; if (!room.g || !clave) { if (room.phase === 'count') { ruleta.G.visible = true; ruleta.G.scale.setScalar(1); const alto = innerHeight > innerWidth; mundo.mira(0, alto ? 4.6 : 4, alto ? 15 : 10.5, 0, alto ? 3.2 : 3.6, 0, 1.6); } return; } const T = reloj.t; F[room.g.fase]?.(Math.min(dt, .05), Math.max(0, T - room.g.ini), T); },
-    clear() { quita(); mano.empieza(); caras.limpia(); mundo?.apaga(0); box.innerHTML = ''; clave = ''; P = null; dice.t = dice.s = ''; if (ruleta) ruleta.G.scale.setScalar(1); },
+    clear() { quita(); if (ruleta) ruleta.mini.G.visible = false; mano.empieza(); caras.limpia(); mundo?.apaga(0); box.innerHTML = ''; clave = ''; P = null; dice.t = dice.s = ''; if (ruleta) ruleta.G.scale.setScalar(1); },
     estado: () => r?.g?.fase === 'partido' && mio && vista ? vista.estado() : null, get vista() { return vista; }, get espejo() { return !!r?.g && espejo(); }, reloj,
   };
 }

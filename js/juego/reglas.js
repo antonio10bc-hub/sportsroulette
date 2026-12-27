@@ -8,10 +8,11 @@ import * as padel from './deportes/padel.js';
 import * as comba from './deportes/comba.js';
 import * as vallas from './deportes/vallas.js';
 export const DEPORTES = { bolos, tenis, arco, baloncesto, golf, padel, comba, vallas }, ESPECIALES = ['comba', 'vallas'], LISTA = Object.keys(DEPORTES).filter(d => !ESPECIALES.includes(d));
-export const RUEDA = ['bolos', 'tenis', 'arco', 'especial', 'sorpresa', 'baloncesto', 'golf', 'padel', 'especial', 'sorpresa'];   // los gajos de la ruleta
+export const RUEDA = ['bolos', 'tenis', 'arco', 'especial', 'baloncesto', 'golf', 'padel', 'especial'];   // los gajos de la ruleta
 export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
-// SORPRESAS: a algunos partidos les toca un cambio. d: en qué deportes puede salir
-export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], doble: LISTA }, TOCA = .35;
+// SORPRESAS: desde la ronda 2, una ruleta pequeña de dos gajos dice si el partido es normal o lleva un cambio
+export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], doble: LISTA }, TOCA = .5;
+export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !esEspecial(g.P[0].d), duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : 0);
 const sorpresa = (d, rnd) => { if (rnd() >= TOCA) return ''; const L = Object.keys(SORPRESAS).filter(s => SORPRESAS[s].includes(d)); return L[rnd() * L.length | 0]; };
 function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); if (P.s === 'gigante') m.gig = 1; return m; }
 // PREMIO de un partido: [quien gana, el segundo]. La última ronda vale el doble, para que se pueda remontar
@@ -23,7 +24,7 @@ export const OPCIONES = [
   { k: 'duracion', t: 'Segundos por ronda', valores: [40, 60], valor: 40, txt: v => v === 60 ? '1 min' : `${v} s`, otro: { min: 20, max: 180, u: 'segundos' } },
 ];
 export const duracion = () => 0;   // acaba por rondas, no por tiempo
-export const DUR = { ruleta: 6, duelo: 4.4, extra: 17, resultado: 7.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
+export const DUR = { ruleta: 6, mini: 4.3, duelo: 4.4, extra: 17, resultado: 7.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
 
 // EMPAREJAR: grupos de 2 o 3. Se prueban muchos repartos y se queda el que menos repite rival, deporte y trío
 export function tamanos(n, rnd = Math.random) { const o = []; for (let t = n % 2; t * 3 <= n; t += 2) if ((n - t * 3) % 2 === 0) o.push([...Array(t).fill(3), ...Array((n - t * 3) / 2).fill(2)]); return o[rnd() * o.length | 0]; }
@@ -46,7 +47,7 @@ function ronda(room, T, rnd) {
   if (g.pr) { g.fase = 'duelo'; g.sube = {}; g.P = [{ d: g.pr, j: ids, m: null }]; return; }   // práctica: directo al deporte elegido
   const esp = tocaEspecial(g.n, room.opts.rondas); g.P = ids.length < 2 ? [] : esp ? [{ d: ESPECIALES[g.e++ % 2], j: ids, m: null }] : empareja(g, ids, rnd); g.sube = {}; if (esp) return; g.ant = [];
   for (const { d, j } of g.P) { for (const i of j) { const s = ficha(g, i); s.d[d] = (s.d[d] || 0) + 1; s.u = d; if (j.length === 3) s.trios++; } for (const a of j) for (const b of j) if (a < b) { const k = par(a, b); g.riv[k] = (g.riv[k] || 0) + 1; g.ant.push(k); } }
-  for (const p of g.P) { p.m = null; p.s = sorpresa(p.d, rnd); }
+  for (const p of g.P) { p.m = null; p.s = conMini(g) ? sorpresa(p.d, rnd) : ''; }
 }
 export function nueva(room, rnd = Math.random) { room.g = { n: 0, fase: 'listos', ini: 0, P: [], ok: [], ap: {}, riv: {}, ant: [], sube: {}, st: {}, e: rnd() * 2 | 0 }; for (const p of room.players) ficha(room.g, p.id); return room.g; }
 // CONFIRMAR: ninguna ronda empieza hasta que todos los conectados dicen que están listos
@@ -66,7 +67,7 @@ export const acierta = (g, id) => !!g.ap[id] && g.P.some(P => P.m?.gan.includes(
 export function tick(room, dt, rnd = Math.random) {
   const g = room.g, T = room.time, t = T - g.ini;
   if (g.fase === 'listos') { if (g.ya || g.pr || !faltan(room).length) { ronda(room, T, rnd); g.ya = 0; return { ch: true }; } }
-  else if (g.fase === 'ruleta') { if (!g.P.length) { if (t > 3) { ronda(room, T, rnd); g.n--; return { ch: true }; } return {}; } if (t >= DUR.ruleta) { g.fase = 'duelo'; g.ini = T; return { ch: true }; } }
+  else if (g.fase === 'ruleta') { if (!g.P.length) { if (t > 3) { ronda(room, T, rnd); g.n--; return { ch: true }; } return {}; } if (t >= duraRuleta(g)) { g.fase = 'duelo'; g.ini = T; return { ch: true }; } }
   else if (g.fase === 'duelo') { if (t >= DUR.duelo) { g.fase = 'partido'; g.ini = T; room.left = room.opts.duracion; for (const P of g.P) P.m = crea(P, T + .4, T + room.opts.duracion, rnd); return { ch: true }; } }
   else if (g.fase === 'partido') {
     let ch = false; room.left = Math.max(0, room.opts.duracion - t); for (const P of g.P) if (!P.m.fin && DEPORTES[P.d].tick(P.m, T, apuntar(g))) { ch = true; if (P.m.fin) P.m.f = T; }
