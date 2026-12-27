@@ -11,7 +11,12 @@ Un deporte, un rival, un minuto. De 2 a 10 jugadores, cada uno en su móvil. Es 
 - Antes de cada ronda confirman todos los conectados (fase `listos` y botón de la tabla). Si alguien no responde, a los 20 s quien ya ha confirmado puede seguir sin esperar (`PLANTON`).
 - Cada ronda: ruleta (6 s) → duelo (4,4 s) → partido (40 s, 1 min o el tiempo que elija el anfitrión al crear la sala —`duracion` en `OPCIONES`—, y si hay empate, hasta 17 s de oro) → resultado (7,6 s, con los +1 volando a la tabla: `js/juego/repaso.js`). Los tiempos están en `DUR`, en `js/juego/reglas.js`.
 - Un deporte nuevo son tres piezas: reglas en `js/juego/deportes/`, vista en `js/juego/vista-*.js` y campo en `js/juego/campos.js`.
-- Ronda especial cada tres rondas y al final (`tocaEspecial`): todos a la comba o a las vallas; 2 puntos al primero y 1 al segundo.
+- Ronda especial cada tres rondas y al final (`tocaEspecial`): todos a la comba o a las vallas; 2 puntos al primero y 1 al segundo. La última ronda vale el doble (`premio`), para que se pueda remontar.
+- Sorpresas (`SORPRESAS` en `reglas.js`): a un 35 % de los partidos normales les toca huracán, bola gigante, mano cambiada o vale doble. La ruleta cae en «?».
+- Apuestas (`apostables`): quien ya ha acabado elige quién gana otro partido; dos aciertos, un punto. Se cierran 8 s antes del final.
+- Últimos 10 s: en baloncesto, tenis y pádel los puntos valen doble. En los de turnos no, porque premiaría esperar.
+- Práctica (`Room.practica`): una sala sin red contra bots, siempre al mismo deporte (`g.pr`).
+- Postal (`js/postal.js`): la imagen del resultado para compartir, dibujada en el móvil. La pantalla no se apaga en la sala (`despierta` en `app.js`).
 - `js/juego/mano.js`: la mano que enseña el gesto (la primera vez siempre; después, si no se hace nada). `js/juego/caras.js`: reacciones, dibujadas a cuadros en `dibujo.js`.
 - Calidad adaptable en `mundo.js`: si los fotogramas van lentos se pinta más pequeño y sin sombras; el aspecto de cartón está en `carton.js`; `?lite=1` fuerza la más baja.
 - Música y efectos: `node tools/audio/render.mjs todo`.

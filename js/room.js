@@ -10,13 +10,13 @@ const KEY = SLUG + '.' + (Q.get('name') || '');   // en el simulador cada móvil
 const me = store(KEY + '.me') || { id: 'p' + rid(11), s: rid(24) }; store(KEY + '.me', me);
 
 const net = new RoomNetwork(), keys = new Map(), seen = new Map(), bots = new Map();
-export const S = { id: me.id, room: null, code: '', host: false, ok: false, net: false, name: '', hostId: null };
+export const S = { id: me.id, room: null, code: '', host: false, ok: false, net: false, name: '', hostId: null, solo: false };
 let cb = {}, heard = 0, joinAt = 0, tries = 0, last = 0, beat = 0, made = 0, dirty = false, told = 0;
 export const init = c => { cb = c; setTimeout(() => loadMqtt().catch(() => {}), 1500); setInterval(loop, 100); };
 export const mine = () => S.room?.players.find(p => p.id === S.id);
 
 const push = () => { dirty = false; told = performance.now(); S.room.rev++; cb.state?.(S.room); net.broadcast({ type: 'STATE', v: V, room: S.room }); beat = performance.now(); save(); };   // primero se pinta aquí: así los botones responden al momento
-const save = () => store(KEY + '.ses', { code: S.code, name: S.name, host: S.host, room: S.host ? S.room : null });
+const save = () => S.solo || store(KEY + '.ses', { code: S.code, name: S.name, host: S.host, room: S.host ? S.room : null });
 function open() {
   net.connect({ roomCode: S.code, clientId: S.id, secret: me.s, isHost: S.host, onMessage, onStatus: st => { S.net = st === 'connected'; if (S.net) { if (S.host) push(); else ask(); } cb.net?.(st); } });
 }
@@ -29,8 +29,13 @@ export function create(name, code) {
 export function enter(name, code, back = null) {   // back: copia de la sala, si el anfitrión era yo y he recargado
   Object.assign(S, { name: R.cleanName(name), code, host: false, ok: false, hostId: null, room: back }); heard = performance.now(); tries = 0; open(); save();
 }
+// PRÁCTICA: una sala sin red contra bots, siempre al mismo deporte
+export function practica(name, d, rivales) {
+  Object.assign(S, { name: R.cleanName(name), code: 'SOLO', host: true, ok: true, solo: true, hostId: S.id, room: R.newRoom() }); keys.clear(); seen.clear(); bots.clear();
+  R.join(S.room, S.id, S.name); for (let i = 0; i < rivales; i++) R.addBot(S.room); S.room.opts.rondas = 1e6; R.start(S.room); S.room.g.pr = d; push();
+}
 export function resume() { const s = store(KEY + '.ses'); if (!s || !/^[A-Z0-9]{5}$/.test(s.code)) return false; enter(s.name, s.code, s.host && R.sane(s.room) ? s.room : null); return s; }
-export function quit() { net.disconnect(); store(KEY + '.ses', null); Object.assign(S, { room: null, host: false, ok: false, code: '', hostId: null }); }
+export function quit() { net.disconnect(); store(KEY + '.ses', null); Object.assign(S, { room: null, host: false, ok: false, code: '', hostId: null, solo: false }); }
 
 // lo que hace este jugador
 export const act = {

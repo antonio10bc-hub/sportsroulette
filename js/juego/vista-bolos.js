@@ -12,7 +12,7 @@ export function vistaBolos({ mundo, ids, yo, jug, A, pop, buzz, act }) {
   });
   // deja en pie los de la máscara; los que vuelven caen desde arriba
   const coloca = (c, pie) => { c.pie = pie; PINS.forEach(([x, z], i) => { const p = c.p[i], on = !!(pie >> i & 1), nuevo = on && !p.on; p.on = on; p.cae = 0; p.q.visible = on; p.q.position.set(c.cx + x, nuevo ? 3.2 + i * .12 : 0, Z + z); p.q.rotation.set(0, 0, 0); p.vy = 0; }); };
-  function lanza(id, t, pie, desde, meta) { const c = C[id]; if (c.pie !== pie || c.s) coloca(c, pie); c.s = new Tirada(t, pie); c.t0 = desde; c.x = t.x * .0114; c.u.haz('lanza'); c.meta = meta; if (id === sigo) A.lanzaBola(); }
+  function lanza(id, t, pie, desde, meta) { const c = C[id]; if (c.pie !== pie || c.s) coloca(c, pie); c.s = new Tirada(t, pie, m?.gig); c.t0 = desde; c.x = t.x * .0114; c.u.haz('lanza'); c.meta = meta; if (id === sigo) A.lanzaBola(); }
   function acaba(id) {   // ya ha caído lo que tenía que caer
     const c = C[id], b = m?.b[id], k = c.p.filter(p => p.cae).length, mia = id === yo, lleno = c.pie === TODOS && k === 10; c.tras = .75; const resto = b ? b.pie : c.pie;
     if (b) { c.pts = b.pts; c.f = b.f; } if (id === sigo) { if (lleno) { A.pleno(); mundo.golpe(1); mundo.destello(.5); mundo.chispas(c.cx, 1.2, Z + CARRIL.pins, 60, 7, [0xffcf6e, 0xffffff, 0xff7ab8, 0x4fc3e8], .2, true); if (mia) { pop('¡Pleno!', '+15'); buzz([40, 30, 90]); } else pop('Pleno', jug(id).name); c.u.haz('gana'); c.fies = 1.3; } else if (mia) { if (!k) { A.bad(); pop(c.s.canal ? 'Canalón' : 'Nada', ''); c.u.haz('pierde'); c.fies = 1; } else if (resto === TODOS && c.pie === (c.pie & ~resto | c.pie) && c.p.every(p => !p.on || p.cae)) { A.great(); pop('¡Semipleno!', `+${k + 2}`); } else pop(String(k), k === 1 ? 'bolo' : 'bolos'); } }
@@ -47,7 +47,7 @@ export function vistaBolos({ mundo, ids, yo, jug, A, pop, buzz, act }) {
         } else if (c.tras > 0) { ver = false; c.tras -= dt; if (c.tras < .4) c.p.forEach(p => { if (p.cae) p.q.position.y -= dt * 4; }); if (c.tras <= 0) { c.p.forEach(p => p.q.children[0].rotation.set(0, 0, 0)); coloca(c, c.fin ?? c.pie); if (id !== yo) c.x = 0; } }
         else c.x += ((id === yo ? c.obj : 0) - c.x) * Math.min(1, dt * 16);
         for (const p of c.p) if (p.on && !p.cae && !c.s && p.q.position.y > 0) { p.vy -= 26 * dt; p.q.position.y = Math.max(0, p.q.position.y + p.vy * dt); if (!p.q.position.y && p.vy < -4) { p.vy = 0; } }
-        const cae = c.s?.canal ? -.42 : bz < CARRIL.fin + .8 ? -.5 : 0; b.visible = c.sb.visible = ver; b.position.set(c.cx + bx, .42 + cae, Z + bz); b.rotation.x = bz * 2.4; b.rotation.z = -bx * 2; c.sb.position.set(c.cx + bx, .03 + cae, Z + bz); c.u.G.position.x = c.cx - 1.05 + (c.s ? c.u.G.position.x - c.cx + 1.05 : c.x);
+        const cae = c.s?.canal ? -.42 : bz < CARRIL.fin + .8 ? -.5 : 0; b.visible = c.sb.visible = ver; const gr = m?.gig ? 1.7 : 1; b.scale.setScalar(gr); c.sb.scale.setScalar(gr); b.position.set(c.cx + bx, .42 * gr + cae, Z + bz); b.rotation.x = bz * 2.4; b.rotation.z = -bx * 2; c.sb.position.set(c.cx + bx, .03 + cae, Z + bz); c.u.G.position.x = c.cx - 1.05 + (c.s ? c.u.G.position.x - c.cx + 1.05 : c.x);
       }
     },
     final(gan) { for (const id of ids) C[id].u.haz(gan.includes(id) ? 'gana' : 'pierde'); },

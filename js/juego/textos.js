@@ -2,6 +2,8 @@
 export const FIN = { cartel: '¡Se acabó!', nadie: 'Nadie ha ganado nada' };
 export const NOMBRES = { bolos: 'Bolos', tenis: 'Tenis', arco: 'Tiro con arco', baloncesto: 'Baloncesto', golf: 'Golf', padel: 'Pádel', comba: 'Comba gigante', vallas: '110 metros vallas' },
   LEMAS = { bolos: 'Tres turnos: tira más bolos', tenis: 'Suma más puntos antes del pitido', arco: 'Cuatro flechas y mucho viento', baloncesto: 'Mete más antes del pitido', golf: 'Tres hoyos: quédate más cerca', padel: 'Ojo: la bola vuelve del cristal', comba: 'Quien aguante más, gana', vallas: 'Corre, salta y llega antes' };
+// sorpresas de la ruleta: nombre corto y qué cambia
+export const SORPRESA = { huracan: ['Huracán', 'Sopla más del doble'], gigante: ['Bola gigante', 'Es mucho más fácil acertar'], espejo: ['Mano cambiada', 'Todo va al revés'], doble: ['Vale doble', 'Ganar da 2 puntos'] };
 // lo que acompaña a la mano cuando enseña el gesto
 export const HAZ = { bolos: 'Desliza hacia arriba', tenis: 'Desliza al cerrarse el cuadro', padel: 'Desliza al cerrarse el cuadro', arco: 'Mantén pulsado y apunta', baloncesto: 'Desliza hacia el aro', golf: 'Arrastra hacia atrás y suelta', comba: 'Toca para saltar', 'vallas:corre': 'Toca rápido para correr', 'vallas:salta': 'Desliza hacia arriba para saltar' };
 export const detalle = (p, room) => { const s = room.g?.st[p.id] || { gana: 0, pierde: 0 }; return `${s.gana} ${s.gana === 1 ? 'ganada' : 'ganadas'}, ${s.pierde} ${s.pierde === 1 ? 'perdida' : 'perdidas'}`; };

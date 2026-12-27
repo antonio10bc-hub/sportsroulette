@@ -8,6 +8,10 @@ import * as R from './rules.js';
 import { V } from './version.js';
 import { A } from './audio.js';
 import { createFinal, wins } from './final.js';
+import { postal } from './postal.js';
+import { DEPORTES, esEspecial } from './juego/reglas.js';
+import { NOMBRES } from './juego/textos.js';
+import { icono } from './juego/iconos.js';
 import { createHelp } from './ayuda.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
@@ -18,14 +22,20 @@ const sc = createScene($('c'));
 let view = 'home', phase = '', secs = -1;
 const feed = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'mine'; $('feed').prepend(li); while ($('feed').children.length > 3) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 4200); };
 const name = id => S.room?.players.find(p => p.id === id)?.name || 'Alguien';
-const juego = createGame({ box: $('juego'), S, act: Room.act.juego, me: () => S.id, mine: Room.mine, A, pop, feed, buzz, name });
+const juego = createGame({ box: $('juego'), S, act: Room.act.juego, me: () => S.id, mine: Room.mine, A, pop, feed, buzz, name, otroDep: () => { quit(); elegir(true); } });
 const sure = (b, f) => { const t = b.textContent; let q; b.onclick = () => { clearTimeout(q); const off = () => { b.classList.remove('sure'); b.textContent = t; }; if (b.classList.contains('sure')) { off(); return f(); } b.classList.add('sure'); b.textContent = '¿Seguro? Toca otra vez'; q = setTimeout(off, 3500); }; };   // salir o terminar pide un segundo toque
-const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A.enter(); Room.act.lobby(); }, sal: () => quit(), sure, buzz });
+const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A.enter(); Room.act.lobby(); }, sal: () => quit(), sure, buzz, postal, say });
 
 // ---------- pantallas ----------
 let count = 0, optKey = '';
 const waiting = t => { editing = false; $('list').innerHTML = $('opts').innerHTML = optKey = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
-function show(v) { view = v; body.dataset.v = v; refresh(); }
+function show(v) { view = v; body.dataset.v = v; body.classList.toggle('solo', S.solo); refresh(); despierta(); }
+// PANTALLA ENCENDIDA mientras estás en una sala. El sistema la suelta al salir de la página: al volver se pide otra vez
+let vela = null, pide = false;
+async function despierta() {
+  if (view === 'home') { vela?.release().catch(() => {}); vela = null; return; } if (vela || pide || document.hidden || !navigator.wakeLock) return; pide = true;
+  try { const w = await navigator.wakeLock.request('screen'); w.addEventListener('release', () => { if (vela === w) vela = null; }); vela = w; if (view === 'home') despierta(); } catch {} pide = false;   // sin batería o sin permiso: se queda como siempre
+}
 const LAPIZ = '<svg class="lapiz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>';
 // opciones de la sala: una fila por cada una de OPCIONES. «Otro» deja escribir un número
 const cap = x => String(x)[0].toUpperCase() + String(x).slice(1);
@@ -85,7 +95,7 @@ async function update(odd) {
   try { const t = await (await fetch('./js/version.js', { cache: 'no-store' })).text(), n = /'(\w+)'/.exec(t)?.[1]; if (n && n !== V && sessionStorage.getItem(SLUG + '.upd') !== n) { stale = n; refresh(); } else if (odd && !S.host && !S.ok) say('El anfitrión tiene una versión antigua: que recargue la página'); } catch {} asking = false;
 }
 function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editing)) { sessionStorage.setItem(SLUG + '.upd', stale); stale = false; location.reload(); } }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { update(); despierta(); } }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
 function goHome() { editing = false; settings(false); game(false); fin.para(); juego.clear(); show('home'); A.play(''); }
 
 // ---------- botones ----------
@@ -125,6 +135,13 @@ const help = createHelp($('info'), HELP, { onOpen: () => A.open(), onClose: () =
 { const l = $('sobremesa'), s = l.firstElementChild, t = s.textContent; let q; const off = () => { delete l.dataset.armed; s.textContent = t; };   // sale del juego: pide un segundo toque
   l.onclick = e => { clearTimeout(q); if (l.dataset.armed) { q = setTimeout(off, 300); return; } e.preventDefault(); l.dataset.armed = 1; s.textContent = '¿Salir? Toca otra vez'; q = setTimeout(off, 3500); }; }
 addEventListener('storage', e => { if (e.key === SLUG + '.snd') A.setSfx(e.newValue !== 'off'); else if (e.key === SLUG + '.mus') A.setMusic(e.newValue !== 'off'); else return; sndText(); });   // el silencio vale para todas las ventanas abiertas
+
+// PRÁCTICA: eliges deporte y juegas contra bots, sin sala
+function elegir(on) { if (on === !$('practica').hidden) return; on ? A.open() : A.close(); $('practica').hidden = !on; if (on) $('pr-x').focus({ preventScroll: true }); }
+$('pr-lista').innerHTML = Object.keys(DEPORTES).map(d => `<button data-d="${d}">${icono(d)}<span>${esc(NOMBRES[d])}</span></button>`).join('');
+$('solo').onclick = () => elegir(true); $('pr-x').onclick = () => elegir(false); $('g-solo').onclick = () => quit();
+$('practica').onclick = e => { if (e.target === $('practica')) return elegir(false); const b = e.target.closest('[data-d]'); if (!b) return; elegir(false); A.enter(); phase = ''; Room.practica(nameOf(), b.dataset.d, esEspecial(b.dataset.d) ? 3 : 1); };
+addEventListener('keydown', e => { if (e.key === 'Escape') elegir(false); });
 
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute(); });   // M: silencio total, menos al escribir

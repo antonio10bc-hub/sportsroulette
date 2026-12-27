@@ -7,6 +7,7 @@ export const DIB = {
   golf: ['....nnnn...', '....nrrrnn.', '....nrrrrrn', '....nrrrnn.', '....nnnn...', '....nw.....', '....nw.....', '..nnnwnnn..', '.nvvvnvvvn.', 'nvvvvvvvvvn', '.nnnnnnnnn.'],
   padel: ['...nnnnn...', '..ntttttn..', '.nttwtwttn.', '.ntttttttn.', '.nttwtwttn.', '.ntttttttn.', '..ntttttn..', '...nntnn...', '....nyn....', '....nyn....', '....nnn....'],
   especial: ['.....n.....', '....nyn....', '....nyn....', '.nnnyyynnn.', 'nyyyywyyyyn', '.nyyywyyyn.', '..nyyyyyn..', '..nyyyyyn..', '.nyyynyyyn.', '.nyyn.nyyn.', '.nnn...nnn.'],
+  sorpresa: ['...nnnnn...', '..nyyyyyn..', '.nyyyyyyyn.', '.nyynnnyyn.', '.nnn.nyyyn.', '....nyyyn..', '...nyyyn...', '...nyyn....', '...nnnn....', '...nyyn....', '...nnnn....'],
   comba: ['.nnnnnnnnn.', 'nrrrrrrrrrn', 'nrnnnnnnnrn', 'nrn.nyn.nrn', 'nrn.nnn.nrn', 'nyn.nbn.nyn', 'nynnbbbnnyn', 'nyn.nbn.nyn', 'nnn.nnn.nnn', '...nn.nn...', '...........'],
   vallas: ['nnnnnnnnnnn', 'nwwrrwwrrwn', 'nwwrrwwrrwn', 'nnnnnnnnnnn', '.nwn...nwn.', '.nwn...nwn.', '.nwn...nwn.', '.nwn...nwn.', '.nwnn.nnwn.', 'nwwwn.nwwwn', 'nnnnn.nnnnn'],
   tenis: ['...nnnnn...', '..nggwggn..', '.ngggwgggn.', 'nggggwggggn', 'nwggwgggggn', 'nggwgggggwn', 'nwwggggwwGn', 'ngggggwgGGn', '.ngggwggGn.', '..nggwgGn..', '...nnnnn...'],

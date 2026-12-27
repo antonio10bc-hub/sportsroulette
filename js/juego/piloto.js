@@ -1,6 +1,6 @@
 // PILOTO de sim.html: juega un móvil con gestos, como una persona. El juego no carga este archivo.
 export function createPilot(win, onTouch) {
-  let at = 0, n = 0, G = null; const ev = (k, x, y) => { win.document.getElementById('juego').dispatchEvent(new win.PointerEvent('pointer' + k, { bubbles: true, clientX: x, clientY: y, pointerId: 7 })); onTouch(x, y, k !== 'up'); };
+  let at = 0, n = 0, G = null; const ev = (k, x, y) => { if (win.juego?.juego.espejo) x = win.innerWidth - x; win.document.getElementById('juego').dispatchEvent(new win.PointerEvent('pointer' + k, { bubbles: true, clientX: x, clientY: y, pointerId: 7 })); onTouch(x, y, k !== 'up'); };
   return now => {
     const ok = win.document.querySelector('.sr-listo:not(.ya):not([hidden]) button'); if (ok && now > at) { at = now + 900; if (Math.random() < .6) ok.click(); return; }
     if (G) { const k = Math.min(1, (now - G.t) / G.d), x = G.x + G.dx * k, y = G.y + G.dy * k; if (k < 1) return ev('move', x, y); ev('move', x, y); ev('up', x, y); G = null; return; }

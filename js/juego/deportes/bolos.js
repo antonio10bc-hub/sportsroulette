@@ -1,7 +1,7 @@
 // BOLOS, sin pantalla. Física plana y con pasos fijos, solo con + − × ÷ y raíz: con el mismo tiro sale lo mismo en todos los móviles.
 export const CARRIL = { w: 1.5, pins: -15, fin: -18.6, paso: 4.4 };   // medio ancho, primera fila, foso y separación entre calles
 export const FRAMES = 3, TODOS = 1023, ORO = 7;
-const RB = .3, RP = .17, H = 1 / 120, SEP = .74;
+const RB = .3, RG = .52, RP = .17, H = 1 / 120, SEP = .74;
 export const PINS = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) PINS.push([(i - r / 2) * SEP, CARRIL.pins - r * SEP * .866]);
 export const cuenta = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 const ent = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || 0));
@@ -9,8 +9,8 @@ export const limpia = a => ({ x: ent(a.x, -100, 100), a: ent(a.a, -100, 100), e:
 
 // una tirada: paso a paso para verla, o entera para saber qué cae
 export class Tirada {
-  constructor(t, pie = TODOS) {
-    this.t = 0; this.fin = false; this.canal = false; this.toca = 0; this.v = 9.5 + t.v * .055; this.e = t.e * .034; this.b = { x: t.x * .0114, z: 0, vx: t.a * .0024 * this.v };
+  constructor(t, pie = TODOS, gig = 0) {
+    this.rb = gig ? RG : RB; this.t = 0; this.fin = false; this.canal = false; this.toca = 0; this.v = 9.5 + t.v * .055; this.e = t.e * .034; this.b = { x: t.x * .0114, z: 0, vx: t.a * .0024 * this.v };
     this.p = PINS.map(([x, z], i) => ({ x, z, vx: 0, vz: 0, on: !!(pie >> i & 1), cae: 0, r: RP }));
   }
   get tumba() { return this.p.reduce((m, p, i) => p.cae ? m | 1 << i : m, 0); }
@@ -20,7 +20,7 @@ export class Tirada {
       if (!this.canal && b.z > CARRIL.pins + .6 && Math.abs(b.x) > CARRIL.w) { this.canal = true; b.vx = 0; b.x = (b.x > 0 ? 1 : -1) * (CARRIL.w + .3); } }
     let vivo = b.z > CARRIL.fin;
     for (let i = 0; i < 10; i++) { const p = this.p[i]; if (!p.on) continue;
-      if (!this.canal) { const dx = p.x - b.x, dz = p.z - b.z, q = dx * dx + dz * dz, R = RB + p.r; if (q < R * R && q > 0) { const d = Math.sqrt(q), nx = dx / d, nz = dz / d, vn = (b.vx - p.vx) * nx + (-this.v - p.vz) * nz; if (vn > 0) { const j = vn * 1.6 / (1 + 1 / 6); p.vx += nx * j; p.vz += nz * j; b.vx -= nx * j / 6; this.v = Math.max(5, this.v + nz * j / 6 * .8); this.cae(p); } } }
+      if (!this.canal) { const dx = p.x - b.x, dz = p.z - b.z, q = dx * dx + dz * dz, R = this.rb + p.r; if (q < R * R && q > 0) { const d = Math.sqrt(q), nx = dx / d, nz = dz / d, vn = (b.vx - p.vx) * nx + (-this.v - p.vz) * nz; if (vn > 0) { const j = vn * 1.6 / (1 + 1 / 6); p.vx += nx * j; p.vz += nz * j; b.vx -= nx * j / 6; this.v = Math.max(5, this.v + nz * j / 6 * .8); this.cae(p); } } }
       if (!p.cae) continue; const s = Math.sqrt(p.vx * p.vx + p.vz * p.vz); if (s < .25) { p.vx = p.vz = 0; continue; } vivo = true;
       const k = Math.max(0, 1 - 2.6 * H / s * 2); p.vx *= k; p.vz *= k; p.x += p.vx * H; p.z += p.vz * H; p.r = Math.min(.18, p.r + H * .5);
       if (Math.abs(p.x) > 1.95) { p.x = p.x > 0 ? 1.95 : -1.95; p.vx *= -.55; } if (p.z < CARRIL.fin) { p.z = CARRIL.fin; p.vz *= -.3; }
@@ -37,7 +37,7 @@ export const nuevo = (j, T, lim) => ({ j, lim, oro: false, fin: false, gan: [], 
 export const puntos = (m, id) => m.b[id]?.pts || 0;
 export function jugada(m, id, a, T, apunta) {
   const b = m.b[id]; if (!b || b.ya || m.fin || T < b.listo - .4 || T > m.lim) return false;
-  const t = limpia(a), s = new Tirada(t, b.pie).entera(), cae = s.tumba, n = cuenta(cae), lleno = b.pie === TODOS;
+  const t = limpia(a), s = new Tirada(t, b.pie, m.gig).entera(), cae = s.tumba, n = cuenta(cae), lleno = b.pie === TODOS;
   b.t = { ...t, T, pie: b.pie, cae }; b.n++; b.listo = T + s.t + 1; b.pie &= ~cae; apunta?.(id, 'bolos', n); if (!n && s.canal) apunta?.(id, 'canal', 1);
   if (m.oro) { b.o = n; b.ya = true; return true; }
   let x = n; if (!b.pie) { x += b.k === 0 && lleno ? 5 : 2; apunta?.(id, b.k === 0 ? 'plenos' : 'semis', 1); } b.pts += x; b.h.push(b.pie ? n : b.k === 0 ? 'X' : '/');

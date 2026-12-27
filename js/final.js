@@ -8,7 +8,7 @@ const CROWN = '<svg class="mini" viewBox="0 0 11 8" shape-rendering="crispEdges"
 export const wins = n => n > 0 ? `<i class="wins" aria-label="${+n} ${n === 1 ? 'victoria' : 'victorias'}">${CROWN}${+n}</i>` : '';
 
 // host(): ¿soy el anfitrión? · otra, sal: qué hacen los botones · sure: pide el segundo toque
-export function createFinal({ A, me, host, otra, sal, sure, buzz }) {
+export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, say }) {
   const F = $('v-end'); let v = null;
   const place = (L, p) => 1 + L.filter(q => q.score > p.score).length;
   const titulo = g => g.length > 1 ? `Empate: ${g.map(p => p.name).join(' y ')}` : g[0].id === me() ? '¡Has ganado!' : `¡Gana ${g[0].name}!`;
@@ -49,8 +49,10 @@ export function createFinal({ A, me, host, otra, sal, sure, buzz }) {
     F.append(d); setTimeout(() => d.remove(), 5600);
   }
   function pie() {   // también cuando cambia el anfitrión
-    if (!v?.pie) return; const h = `${host() ? '<button class="btn gold big" id="f-otra">Otra partida</button>' : '<p>El anfitrión puede empezar otra.</p>'}<button class="btn warm" id="f-sal">Salir de la sala</button>`; $('fPie').hidden = false;
+    if (!v?.pie) return; const h = `${host() ? '<button class="btn gold big" id="f-otra">Otra partida</button>' : '<p>El anfitrión puede empezar otra.</p>'}<div class="fDos"><button class="btn olive" id="f-foto">Compartir</button><button class="btn warm" id="f-sal">Salir de la sala</button></div>`; $('fPie').hidden = false;
     if (v.h === h) return; v.h = h; $('fPie').innerHTML = h; if ($('f-otra')) $('f-otra').onclick = otra; sure($('f-sal'), sal);
+    const r = v.room; v.foto ||= postal({ L: ranking(r), g: tied(r), datos: destacados(r) }).catch(() => null);   // se dibuja ya: al tocar tiene que estar lista
+    $('f-foto').onclick = async () => { const f = await v?.foto; if (!f) return say('No se ha podido hacer la imagen'); try { await f.comparte(); } catch (e) { if (e?.name !== 'AbortError') f.baja(); } };
   }
   const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}">${g.includes(p) ? FICHA : ''}<span class="pos">${place(L, p)}</span><span class="nom"><b>${esc(p.name)}</b><small>${esc(detalle(p, v.room))}</small></span><span class="pts">${p.score}</span></div>`;
   function empieza(room) {

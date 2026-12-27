@@ -1,11 +1,12 @@
 // TENIS, sin pantalla. La bola es un vuelo de T0 a T0 + dur hacia un asiento; cada móvil decide a qué hora golpea la suya y eso tapa el retraso de la red.
 // Asientos en círculo: 0 y 180 grados si son dos, cada 120 si son tres. x: posición de lado, vista desde el asiento mirando al centro.
-export const LADO = 3.1, VENT = .24, FINO = .08;
+export const DOBLE = 10, LADO = 3.1, VENT = .24, FINO = .08;
 export const nuevo = (j, T, lim) => { const m = { j, lim, oro: false, fin: false, gan: [], pts: Object.fromEntries(j.map(i => [i, 0])), x: Object.fromEntries(j.map(i => [i, 0])), sac: 0, pel: 0, n: 0, v: null, ult: '', hasta: 0 }; saque(m, T); return m; };
 function saque(m, T) { const id = m.j[m.sac++ % m.j.length]; m.pel = 0; m.ult = ''; m.hasta = 0; for (const i of m.j) m.x[i] = 0; m.v = { n: ++m.n, de: id, a: id, x0: 0, x1: 0, T0: T + .5, dur: 1.1, q: 0, s: true }; }
 export const puntos = (m, id) => m.pts[id] || 0;
 export const ideal = v => v.T0 + v.dur;
-export const ventana = m => m.v.s ? .34 : VENT * (1 - .3 * Math.min(1, Math.abs(m.v.x1 - m.x[m.v.a]) / 5));   // cuanto más te hacen correr, menos margen
+export const vale = (m, T) => !m.oro && T > m.lim - DOBLE ? 2 : 1;   // los últimos segundos, el punto vale dos
+export const ventana = m => (m.gig ? 1.35 : 1) * (m.v.s ? .34 : VENT * (1 - .3 * Math.min(1, Math.abs(m.v.x1 - m.x[m.v.a]) / 5)));   // cuanto más te hacen correr, menos margen
 // golpe de id a la hora te, hacia dx (−100 izquierda … 100 derecha). Cambia m; se usa igual en el anfitrión y para verlo ya en el móvil de quien golpea
 export function golpea(m, id, te, dx) {
   const v = m.v, i = m.j.indexOf(id), n = m.j.length, e = Math.abs(te - ideal(v)), q = e < FINO ? 1 : Math.max(0, 1 - (e - FINO) / Math.max(.05, ventana(m) - FINO)) * .8, s = v.s ? 0 : m.pel;
@@ -13,7 +14,7 @@ export function golpea(m, id, te, dx) {
   m.x[id] = v.x1; m.pel = v.s ? 0 : m.pel + 1; const p = m.par && (m.n + 1) * 37 % 10 < 5 ? 1 : 0;   // p: en pádel, si da en el cristal antes de llegarte. Sale del número de golpe, así todos ven lo mismo
   m.v = { n: ++m.n, de: id, a, x0: v.x1, x1: x, T0: te, dur: Math.max(.62, (v.s ? 1.35 : 1.42 - q * .3) * Math.pow(.94, s)) + p * .7, q, s: false, p }; return q;
 }
-function punto(m, T, apunta) { const g = m.v.de; m.pts[g] = (m.pts[g] || 0) + 1; m.ult = g; m.hasta = Math.max(T, ideal(m.v)) + 1.7; apunta?.(m.v.a, 'fallos', 1); }
+function punto(m, T, apunta) { const g = m.v.de; m.w = vale(m, ideal(m.v)); m.pts[g] = (m.pts[g] || 0) + m.w; m.ult = g; m.hasta = Math.max(T, ideal(m.v)) + 1.7; apunta?.(m.v.a, 'fallos', 1); }
 export function jugada(m, id, a, T, apunta) {
   const v = m.v; if (m.fin || m.hasta || !v || a.n !== v.n || v.a !== id) return false; const te = +a.te, dx = Math.max(-100, Math.min(100, Math.round(+a.dx) || 0)), w = ventana(m), e = te - ideal(v); if (!Number.isFinite(te)) return false;
   if (a.fallo) { if (v.s || T < ideal(v) - .3) return false; punto(m, T, apunta); return true; }
