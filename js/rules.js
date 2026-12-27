@@ -56,7 +56,7 @@ export const botTurn = (room, p, rnd = Math.random) => J.bot(room, p, rnd);
 // final: las cifras de «Así ha ido» (cuatro como mucho) y «Lo más destacado» (cinco). En lo destacado solo sale quien sobresale: con más de dos empatados no hay dato
 export const resumen = room => { const m = Math.max(1, Math.round(room.time / 60)); return [...J.resumen(room), [m, 'minuto de partida', 'minutos de partida']].slice(0, 4); };
 export function destacados(room) {
-  const L = room.players, out = []; for (const [t, f, min, di] of J.DATOS) { const x = L.map(p => f(p, room) || 0), m = Math.max(...x), q = L.filter((p, i) => x[i] === m); if (m >= min && q.length <= 2 && q.length < L.length) out.push({ t, n: q.map(p => p.name).join(' y '), d: di(m) }); }
+  const L = room.players, out = []; for (const [t, f, min, di] of J.DATOS) { const x = L.map(p => f(p, room) || 0), m = Math.max(...x), q = L.filter((p, i) => x[i] === m); if (m >= min && q.length <= 2 && q.length < L.length) out.push({ t, n: q.map(p => p.name).join(' y '), p: q, d: di(m) }); }
   return out.slice(0, 5);
 }
 // lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala

@@ -1,6 +1,7 @@
 // TENIS en pantalla: tú siempre abajo. El muñeco corre solo; tú golpeas cuando el cuadro se cierra sobre la bola y apuntas con el gesto.
 import * as THREE from 'three';
 import { solid, bolaTenis, sombra, muneco } from './voxel.js';
+import { marca } from './cabeza.js';
 import { golpea, ideal, ventana, vale, FINO } from './deportes/tenis.js';
 const clon = m => ({ ...m, j: [...m.j], pts: { ...m.pts }, x: { ...m.x }, v: { ...m.v } });
 export const vistaPadel = o => vistaTenis({ ...o, padel: true });
@@ -33,7 +34,7 @@ export function vistaTenis({ mundo, ids, yo, jug, A, pop, buzz, act, s: cambio, 
   return {
     G, C,
     state(x) { if (m && x.n < m.n && T - llega < 1.6) { m.pts = { ...x.pts }; return; } const nuevo = x.n > visto, pun = x.hasta && x.hasta !== puntoDe; m = clon(x); if (nuevo) { visto = x.n; entra(m.v); if (!m.v.s && T - m.v.T0 < 1.2) pega(m.v.de, m.v); if (m.v.s) { puntoDe = 0; for (const id of ids) if (C[id].u.gesto !== 'golpe') C[id].u.gesto = ''; } }
-      if (pun) { puntoDe = x.hasta; const g = m.ult; setTimeout(() => { if (!G.parent) return; if (g === yo) { A.great(); pop('¡Punto!', x.w > 1 ? '+2' : '', innerWidth / 2, innerHeight * .19); buzz([30, 30, 60]); } else if (m.v.a === yo) { A.bad(); pop('Se te va', `Punto de ${jug(g).name}`, innerWidth / 2, innerHeight * .19); } else pop(`Punto de ${jug(g).name}`, '', innerWidth / 2, innerHeight * .19); for (const id of ids) C[id].u.haz(id === g ? 'gana' : 'pierde'); mundo.animo = 1; }, Math.max(0, (ideal(m.v) + .25 - T) * 1000)); } },
+      if (pun) { puntoDe = x.hasta; const g = m.ult; setTimeout(() => { if (!G.parent) return; if (g === yo) { A.great(); pop('¡Punto!', x.w > 1 ? '+2' : '', innerWidth / 2, innerHeight * .19); buzz([30, 30, 60]); } else if (m.v.a === yo) { A.bad(); pop('Se te va', `Punto de ${marca(jug(g))}`, innerWidth / 2, innerHeight * .19); } else pop(`Punto de ${marca(jug(g))}`, '', innerWidth / 2, innerHeight * .19); for (const id of ids) C[id].u.haz(id === g ? 'gana' : 'pierde'); mundo.animo = 1; }, Math.max(0, (ideal(m.v) + .25 - T) * 1000)); } },
     puntos: id => m?.pts[id] || 0, turno: () => -1, sigue(id) { sigo = id; },
     toque(k, x, y) { if (k === 'baja') D = [x, y]; else if (!D) return; else if (k === 'mueve') { const dx = x - D[0], dy = y - D[1]; if (Math.hypot(dx, dy) > 26) { D = null; golpe(Math.max(-100, Math.min(100, dx / (Math.abs(dx) + Math.abs(dy)) * 150))); } } else { D = null; golpe(0); } },
     camara(fase) { const x = C[sigo].x, g = m?.v?.a; if (fase === 'cara') { const o = ids[(ids.indexOf(sigo) + 1) % n], [px, pz] = sitio(o, 0); const d = Math.hypot(px, pz) || 1; return [px - px / d * 5.6 + 1.6, 2.2, pz - pz / d * 5.6, px, 1.15, pz, 3]; } return n === 3 ? [x * .3, 9.4, R + 12, x * .15, .2, -2.6, 5] : g === sigo && m.v?.p ? [x * .55, 8.2, R + 9.6, x * .25, .3, .8, 5] : [x * .55, 7.4, R + 6.6, x * .25, .3, -.6, 5]; },

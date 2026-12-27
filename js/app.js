@@ -12,12 +12,13 @@ import { postal } from './postal.js';
 import { DEPORTES, esEspecial } from './juego/reglas.js';
 import { NOMBRES } from './juego/textos.js';
 import { icono } from './juego/iconos.js';
+import { cab, rico } from './juego/cabeza.js';
 import { createHelp } from './ayuda.js';
 import { createEditor } from './editor.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(p); };
-const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34) => { const d = document.createElement('div'); d.innerHTML = `${esc(big)}<small>${esc(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; for (const o of [...$('pop').children]) if (!o.classList.contains('face') && Math.abs(parseFloat(o.style.top) - y) < 90) o.remove(); $('pop').append(d); setTimeout(() => d.remove(), 1200); };
+const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34) => { const d = document.createElement('div'); d.innerHTML = `${rico(big)}<small>${rico(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; for (const o of [...$('pop').children]) if (!o.classList.contains('face') && Math.abs(parseFloat(o.style.top) - y) < 90) o.remove(); $('pop').append(d); setTimeout(() => d.remove(), 1200); };
 
 const sc = createScene($('c'));
 let view = 'home', phase = '', secs = -1;
@@ -51,7 +52,7 @@ function otro(b) {
 }
 // jugadores: tocando tu fila cambias tu personaje. Hasta que lo abres una vez, un aviso te lo dice
 const VISTO = SLUG + '.personaje'; let visto = false; try { visto = !!localStorage.getItem(VISTO); } catch {}
-const row = p => { const n = `<span>${esc(p.name)}</span>`, yo = p.id === S.id; return `<li class="player-row ${yo ? 'yo' : ''} ${yo && !visto ? 'nuevo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${yo ? `<button class="yo-b" aria-label="Cambiar tu personaje, ${esc(p.name)}">${n}${LAPIZ}</button>${visto ? '' : '<b class="pista" aria-hidden="true">¡Toca y cambia tu personaje!</b>'}` : n}${wins(p.wins)}${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin red</em>'}${S.host && !yo ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`; };
+const row = p => { const n = `${cab(p)}<span>${esc(p.name)}</span>`, yo = p.id === S.id; return `<li class="player-row ${yo ? 'yo' : ''} ${yo && !visto ? 'nuevo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${yo ? `<button class="yo-b" aria-label="Cambiar tu personaje, ${esc(p.name)}">${n}${LAPIZ}</button>${visto ? '' : '<b class="pista" aria-hidden="true">¡Toca y cambia tu personaje!</b>'}` : n}${wins(p.wins)}${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin red</em>'}${S.host && !yo ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`; };
 let listKey = ''; const drawList = r => { const h = r.players.map(row).join(''); if (h !== listKey) $('list').innerHTML = listKey = h; };   // si no cambia nada no se toca, para no cortar un toque
 const editor = createEditor($('pj'), {
   mine: Room.mine, room: () => S.room, look: Room.act.look, A, onClose: () => setTimeout(refresh, 400),
@@ -112,7 +113,7 @@ let gKey = '', qrOf = '';
 function game(on) { if (on === !$('game').hidden) return; on ? A.open() : A.close(); $('game').hidden = !on; gKey = ''; if (!on) return; $('game').querySelector('.game-in').scrollTop = 0; $('g-end').hidden = !S.host; $('g-code').textContent = S.code; $('g-copy').textContent = 'Copiar enlace'; drawGame(); drawQr(); $('g-x').focus({ preventScroll: true }); }
 function drawGame() {
   if ($('game').hidden || !S.room) return; $('g-end').hidden = !S.host;
-  const h = S.room.players.map(p => `<li class="${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span><b>${esc(p.name)}${p.id === S.id ? ' (tú)' : ''}</b><small>${p.id === S.hostId ? 'Anfitrión' : p.bot ? 'Bot' : p.on ? 'Jugando' : 'Sin red'}</small></span>${S.host && p.id !== S.id ? `<button class="btn warm" data-out="${esc(p.id)}" aria-label="Sacar a ${esc(p.name)}">Sacar</button>` : ''}</li>`).join('');
+  const h = S.room.players.map(p => `<li class="${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${cab(p)}<span><b>${esc(p.name)}${p.id === S.id ? ' (tú)' : ''}</b><small>${p.id === S.hostId ? 'Anfitrión' : p.bot ? 'Bot' : p.on ? 'Jugando' : 'Sin red'}</small></span>${S.host && p.id !== S.id ? `<button class="btn warm" data-out="${esc(p.id)}" aria-label="Sacar a ${esc(p.name)}">Sacar</button>` : ''}</li>`).join('');
   if (h !== gKey) $('g-list').innerHTML = gKey = h;
 }
 function drawQr() {

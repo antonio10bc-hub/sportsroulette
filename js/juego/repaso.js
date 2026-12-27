@@ -1,9 +1,10 @@
 // EL REPASO DE PUNTOS: la tabla sale con los puntos de antes; cada +1 nace grande en el centro, vuela hasta su jugador y le suma el punto;
 // cuando han llegado todos, la tabla se recoloca sola. Va con el reloj común, así que pasa a la vez en todos los móviles.
+import { cab } from './cabeza.js';
 const SALE = 1.15, VUELO = .62, esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export function createRepaso({ box, jug, sube, yo, titulo, A, buzz, quieto }) {
   const antes = p => p.score - (sube[p.id] || 0), puesto = (L, p, f) => 1 + L.filter(q => f(q) > f(p)).length, L = [...jug].sort((a, b) => antes(b) - antes(a)), F = [...jug].map(p => [p, L.indexOf(p)]).sort((a, b) => b[0].score - a[0].score || a[1] - b[1]).map(x => x[0]);
-  const e = document.createElement('div'); e.className = 'sr-tabla' + (L.length > 5 ? ' dos' : ''); e.innerHTML = `<h3>${esc(titulo)}</h3><ol>${L.map((p, i) => `<li data-id="${p.id}" class="${p.id === yo ? 'me' : ''}" style="--c:${p.color};--i:${i}"><em>${puesto(L, p, antes)}</em><span>${esc(p.name)}</span><b>${antes(p)}</b></li>`).join('')}</ol>`; box.append(e);
+  const e = document.createElement('div'); e.className = 'sr-tabla' + (L.length > 5 ? ' dos' : ''); e.innerHTML = `<h3>${esc(titulo)}</h3><ol>${L.map((p, i) => `<li data-id="${p.id}" class="${p.id === yo ? 'me' : ''}" style="--c:${p.color};--i:${i}"><em>${puesto(L, p, antes)}</em>${cab(p)}<span>${esc(p.name)}</span><b>${antes(p)}</b></li>`).join('')}</ol>`; box.append(e);
   const ol = e.querySelector('ol'), li = Object.fromEntries(L.map((p, i) => [p.id, ol.children[i]])), capa = document.createElement('div'); capa.className = 'sr-vuelos'; box.append(capa);
   // de abajo arriba, para que el último en sumar sea quien va mejor. Quien gana dos recibe dos fichas
   const V = []; [...L].reverse().filter(p => sube[p.id]).forEach((p, i, X) => { const paso = Math.min(.42, 1.9 / X.length); for (let k = 0; k < sube[p.id]; k++) V.push({ p, t: SALE + i * paso + k * .2, k, sale: false, llega: false }); });

@@ -1,6 +1,7 @@
 // TIRO CON ARCO en pantalla: mantienes el dedo, la cámara se acerca, apuntas arrastrando y al soltar sale la flecha. El viento la desvía.
 import * as THREE from 'three';
 import { boxGeo, solid, sombra, muneco } from './voxel.js';
+import { marca } from './cabeza.js';
 import { ARRIBA, viento as cartel, libre, espesor, fila } from './comun.js';
 import { createBrisa } from './brisa.js';
 import { diana, valor, viento, VUELO, RAD, FLECHAS } from './deportes/arco.js';
@@ -34,7 +35,7 @@ export function vistaArco({ mundo, ids, yo, jug, A, pop, buzz, act }) {
     camara(f) { const c = C[sigo]; if (f === 'cara') { const q = C[ids[(ids.indexOf(sigo) + 1) % n]].x; return [q - 1.7, 2.1, ZT - 4.8, q, 1.15, ZT, 3]; } const v = c.F.at(-1); if (ap) return [c.x * .3, 2.5, .6, 0, Y - .1, ZD, 5]; if (v && T - v.t0 < VUELO + 1) return [v.dx * .5 + 1, 2.4, -2.6, v.dx, Y - .1, ZD, 6]; return [c.x * .75 + .8, 3.3, ZT + 6.4, c.x * .1, 1.5, ZD, 4]; },
     guia() { const b = m?.b[yo]; if (!b) return ['', '']; if (m.oro && b.o === -2) return ['Flecha de oro', 'Se la juegan los empatados']; if (b.ya) return C[yo].F.every(f => f.ya) && !m.oro ? ['Has terminado', 'A ver qué hace el resto'] : ['', '']; if (ap) return ['Suelta para tirar', b.n < 2 ? 'Corrige el viento' : '']; return puedo() ? [m.oro ? '¡Flecha de oro!' : 'Mantén pulsado y apunta', m.oro ? 'Gana la más cercana al centro' : b.n < 2 ? 'El viento desvía la flecha' : ''] : ['', '']; },
     hud: () => m && ids.includes(yo) && !m.b[yo]?.ya && !m.fin ? cartel(viento(m, yo)) : '',
-    fuera() { const b = m?.b[yo]; return !b ? '' : m.oro && b.o === -2 ? 'Flecha de oro: se la juegan los empatados' : b.ya && !m.oro && sigo !== yo ? `Has terminado: ahora tira ${jug(sigo).name}` : ''; },
+    fuera() { const b = m?.b[yo]; return !b ? '' : m.oro && b.o === -2 ? 'Flecha de oro: se la juegan los empatados' : b.ya && !m.oro && sigo !== yo ? `Has terminado: ahora tira ${marca(jug(sigo))}` : ''; },
     gesto: () => puedo() && !ap ? { k: 'manten', x: innerWidth * .42, y: innerHeight * .72, dx: innerWidth * .16, dy: -innerHeight * .08 } : null,
     estado: () => ({ d: 'arco', listo: puedo() || !!ap, tira: ap ? T - ap.t0 : 0, dx: ap ? -viento(m, yo) + diana(m, T + VUELO) - ap.x : 0, dy: ap ? Y - ap.y : 0 }),
     frame(dt, ahora) {

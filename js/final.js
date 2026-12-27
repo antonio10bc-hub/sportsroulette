@@ -1,7 +1,8 @@
 // FINAL DE PARTIDA, el de Maleza. Una secuencia igual para todos: cartel, recuento, clasificación del último al primero, campeón, lo más destacado y botones.
 // Va con el reloj de la sala (room.after: segundos desde que acabó), así que todos ven lo mismo a la vez y quien recarga entra por donde va.
 import { ranking, destacados, resumen, tied } from './rules.js';
-import { FICHA, FIN, detalle } from './juego/textos.js';
+import { FIN, detalle } from './juego/textos.js';
+import { cab, conCab, marca, rico } from './juego/cabeza.js';
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), az = (a, b) => a + Math.random() * (b - a);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CROWN = '<svg class="mini" viewBox="0 0 11 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3d2b1f" d="M0 0h3v2h1V1h1V0h1v1h1v1h1V0h3v8H0z"/><path fill="#ffcf6e" d="M1 1h1v2h2V2h1V1h1v1h1v1h2V1h1v6H1z"/><path fill="#ff6b57" d="M5 4h1v1H5z"/><path fill="#fff" d="M2 4h1v1H2zM8 4h1v1H8z"/></svg>';
@@ -11,7 +12,7 @@ export const wins = n => n > 0 ? `<i class="wins" aria-label="${+n} ${n === 1 ? 
 export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, say }) {
   const F = $('v-end'); let v = null;
   const place = (L, p) => 1 + L.filter(q => q.score > p.score).length;
-  const titulo = g => g.length > 1 ? `Empate: ${g.map(p => p.name).join(' y ')}` : g[0].id === me() ? '¡Has ganado!' : `¡Gana ${g[0].name}!`;
+  const titulo = g => g.length > 1 ? `Empate: ${g.map(marca).join(' y ')}` : g[0].id === me() ? '¡Has ganado!' : `¡Gana ${marca(g[0])}!`;
   function guion(L, g, datos, cuentas) {
     const q = [], $$ = s => [...F.querySelectorAll(s)]; let t = 0;
     const en = (dt, f) => { t += dt; q.push([t, f]); }, ve = (id, si) => $(id).hidden = !si, rueda = (top, ya) => $('fRueda').scrollTo({ top, behavior: ya || quieto ? 'auto' : 'smooth' });
@@ -30,7 +31,7 @@ export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, say })
     if (g.length) {
       en(1.1, vivo => { $$('.sitio').slice(0, g.length).forEach(s => s.classList.add('duda')); rueda(0); $('fTit').textContent = g.length > 1 ? 'Y en lo más alto…' : 'Y gana…'; if (vivo) A.fin('redoble'); });
       en(1.75, vivo => {
-        $$('.sitio').slice(0, g.length).forEach(s => { s.classList.remove('duda'); s.classList.add('ya', 'campeon'); }); $('fTit').textContent = titulo(g); $('fTit').classList.add('gana'); F.classList.add('fiesta');
+        $$('.sitio').slice(0, g.length).forEach(s => { s.classList.remove('duda'); s.classList.add('ya', 'campeon'); }); $('fTit').innerHTML = rico(titulo(g)); $('fTit').classList.add('gana'); F.classList.add('fiesta');
         if (vivo) { A.fin('campeon'); buzz(g.some(p => p.id === me()) ? [80, 50, 80, 50, 80, 50, 400] : 200); confeti(g); }
       });
       en(3.8, () => {});
@@ -54,14 +55,14 @@ export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, say })
     const r = v.room; v.foto ||= postal({ L: ranking(r), g: tied(r), datos: destacados(r) }).catch(() => null);   // se dibuja ya: al tocar tiene que estar lista
     $('f-foto').onclick = async () => { const f = await v?.foto; if (!f) return say('No se ha podido hacer la imagen'); try { await f.comparte(); } catch (e) { if (e?.name !== 'AbortError') f.baja(); } };
   }
-  const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}">${g.includes(p) ? FICHA : ''}<span class="pos">${place(L, p)}</span><span class="nom"><b>${esc(p.name)}</b><small>${esc(detalle(p, v.room))}</small></span><span class="pts">${p.score}</span></div>`;
+  const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}"><span class="pos">${place(L, p)}</span>${cab(p, g.includes(p) ? 'ficha' : '')}<span class="nom"><b>${esc(p.name)}</b><small>${esc(detalle(p, v.room))}</small></span><span class="pts">${p.score}</span></div>`;
   function empieza(room) {
     para(); const L = ranking(room), g = tied(room), datos = destacados(room), cuentas = resumen(room); v = { room, t0: performance.now() - room.after * 1000, i: 0, pie: false, h: '' };
     F.className = 'view' + (L.length > 6 ? ' muchos' : '');
     F.innerHTML = `<div class="fEsc" id="fFin"><b>${FIN.cartel}</b></div>
       <div class="fEsc" id="fCta" hidden><h2>Así ha ido</h2><div class="fNums">${cuentas.map(([n, a, b]) => `<div class="fNum"><b>${n}</b><span>${esc(n === 1 ? a : b)}</span></div>`).join('')}</div></div>
       <div id="fClas" hidden><div id="fRueda"><h2 id="fTit" aria-live="polite">Clasificación</h2>${L.map(p => `<div class="sitio ${g.includes(p) ? 'oro' : ''}" data-n="${place(L, p)}">${fila(L, p, g)}</div>`).join('')}
-      ${datos.length ? `<div id="fExtra" hidden><h2>Lo más destacado</h2>${datos.map(d => `<div class="dato"><span><small>${esc(d.t)}</small><b>${esc(d.n)}</b></span><em>${esc(d.d)}</em></div>`).join('')}</div>` : ''}</div><div id="fPie" hidden></div></div>`;
+      ${datos.length ? `<div id="fExtra" hidden><h2>Lo más destacado</h2>${datos.map(d => `<div class="dato"><span><small>${esc(d.t)}</small><b>${d.p.map(conCab).join(' y ')}</b></span><em>${esc(d.d)}</em></div>`).join('')}</div>` : ''}</div><div id="fPie" hidden></div></div>`;
     v.q = guion(L, g, datos, cuentas); v.reloj = setInterval(paso, 50); paso();
   }
   function paso() {

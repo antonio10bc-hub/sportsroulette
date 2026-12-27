@@ -1,6 +1,7 @@
 // BOLOS en pantalla: calles, bolos que saltan, y lanzar con el dedo. Cada móvil repite la misma física a partir del tiro.
 import * as THREE from 'three';
 import { solid, bolo, bolaBolos, sombra, muneco } from './voxel.js';
+import { marca } from './cabeza.js';
 import { Tirada, CARRIL, PINS, TODOS, FRAMES, limpia } from './deportes/bolos.js';
 const Z = 6.5, H = 1 / 120;
 export function vistaBolos({ mundo, ids, yo, jug, A, pop, buzz, act }) {
@@ -15,7 +16,7 @@ export function vistaBolos({ mundo, ids, yo, jug, A, pop, buzz, act }) {
   function lanza(id, t, pie, desde, meta) { const c = C[id]; if (c.pie !== pie || c.s) coloca(c, pie); c.s = new Tirada(t, pie, m?.gig, m?.hie); c.t0 = desde; c.x = t.x * .0114; c.u.haz('lanza'); c.meta = meta; if (id === sigo) A.lanzaBola(); }
   function acaba(id) {   // ya ha caído lo que tenía que caer
     const c = C[id], b = m?.b[id], k = c.p.filter(p => p.cae).length, mia = id === yo, lleno = c.pie === TODOS && k === 10; c.tras = .75; const resto = b ? b.pie : c.pie;
-    if (b) { c.pts = b.pts; c.f = b.f; } if (id === sigo) { if (lleno) { A.pleno(); mundo.golpe(1); mundo.destello(.5); mundo.chispas(c.cx, 1.2, Z + CARRIL.pins, 60, 7, [0xffcf6e, 0xffffff, 0xff7ab8, 0x4fc3e8], .2, true); if (mia) { pop('¡Pleno!', '+15'); buzz([40, 30, 90]); } else pop('Pleno', jug(id).name); c.u.haz('gana'); c.fies = 1.3; } else if (mia) { if (!k) { A.bad(); pop(c.s.canal ? 'Canalón' : 'Nada', ''); c.u.haz('pierde'); c.fies = 1; } else if (resto === TODOS && c.pie === (c.pie & ~resto | c.pie) && c.p.every(p => !p.on || p.cae)) { A.great(); pop('¡Semipleno!', `+${k + 2}`); } else pop(String(k), k === 1 ? 'bolo' : 'bolos'); } }
+    if (b) { c.pts = b.pts; c.f = b.f; } if (id === sigo) { if (lleno) { A.pleno(); mundo.golpe(1); mundo.destello(.5); mundo.chispas(c.cx, 1.2, Z + CARRIL.pins, 60, 7, [0xffcf6e, 0xffffff, 0xff7ab8, 0x4fc3e8], .2, true); if (mia) { pop('¡Pleno!', '+15'); buzz([40, 30, 90]); } else pop('Pleno', marca(jug(id))); c.u.haz('gana'); c.fies = 1.3; } else if (mia) { if (!k) { A.bad(); pop(c.s.canal ? 'Canalón' : 'Nada', ''); c.u.haz('pierde'); c.fies = 1; } else if (resto === TODOS && c.pie === (c.pie & ~resto | c.pie) && c.p.every(p => !p.on || p.cae)) { A.great(); pop('¡Semipleno!', `+${k + 2}`); } else pop(String(k), k === 1 ? 'bolo' : 'bolos'); } }
     c.s = null; c.fin = resto;
   }
   // DEDO: de lado se coloca la bola, hacia arriba se lanza; si el trazo se curva, la bola coge efecto
@@ -34,7 +35,7 @@ export function vistaBolos({ mundo, ids, yo, jug, A, pop, buzz, act }) {
     toque(k, x, y, t) { if (k === 'baja') { L = [[x, y, t]]; x0 = mio()?.obj || 0; } else if (k === 'mueve' && L) { L.push([x, y, t]); const a = L[0]; if (puedo() && a[1] - y < innerHeight * .05) mio().obj = Math.max(-1.15, Math.min(1.15, x0 + (x - a[0]) / innerWidth * 4.2)); if (a[1] - y > innerHeight * .42) suelta(); } else if (k === 'sube') { L?.push([x, y, t]); suelta(); } },
     camara(fase) { const c = C[sigo]; if (fase === 'cara') { const q = C[ids[(ids.indexOf(sigo) + 1) % n]].cx; return [q - 2.4, 2.1, Z - 3.6, q - .55, 1, Z + 1, 3]; } if (c.s) { const z = Z + c.s.b.z; return [c.cx + c.s.b.x * .3, 3.1, Math.max(z + 6, -2.6), c.cx, .4, Math.max(z - 5, -9.4), 6]; } if (c.tras > 0) return [c.cx, 3.1, -2.6, c.cx, .4, -9.4, 5]; return [c.cx + c.x * .35, 4.2, Z + 6.6, c.cx + c.x * .15, .2, -3.6, 4]; },
     guia() { const b = m?.b[yo]; if (!b) return ['', '']; if (m.oro && b.o === -2) return ['Bola de oro', 'Se la juegan los empatados']; if (b.ya) return m.oro || C[yo].s || C[yo].tras > 0 ? ['', ''] : ['Has terminado', 'A ver qué hace el resto']; return puedo() ? [m.oro ? '¡Bola de oro!' : b.pie !== TODOS ? 'Remata los que quedan' : 'Desliza hacia arriba', b.n < 2 ? 'De lado colocas la bola; en curva, coge efecto' : ''] : ['', '']; },
-    fuera() { const b = m?.b[yo]; return !b ? '' : m.oro && b.o === -2 ? 'Bola de oro: se la juegan los empatados' : b.ya && !m.oro && sigo !== yo ? `Has terminado: ahora tira ${jug(sigo).name}` : ''; },
+    fuera() { const b = m?.b[yo]; return !b ? '' : m.oro && b.o === -2 ? 'Bola de oro: se la juegan los empatados' : b.ya && !m.oro && sigo !== yo ? `Has terminado: ahora tira ${marca(jug(sigo))}` : ''; },
     gesto() { if (!puedo() || L) return null; const c = mio(), p = mundo.pantalla(c.cx + c.x, .4, Z); return { k: 'desliza', x: p[0], y: Math.min(p[1] + innerHeight * .04, innerHeight * .8), dx: 0, dy: -innerHeight * .25 }; },
     estado: () => ({ d: 'bolos', listo: puedo(), pie: m?.b[yo]?.pie }), frames: FRAMES,
     frame(dt, ahora) {

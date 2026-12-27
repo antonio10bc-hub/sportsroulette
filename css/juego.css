@@ -75,3 +75,16 @@
 .sr-rival small{text-align:center}
 /* hasta 20: la tabla, algo más baja */
 .sr-tabla ol:has(li:nth-child(15)){gap:4px}.sr-tabla ol:has(li:nth-child(15)) li{height:29px;font-size:14px}
+/* la cabeza de cada uno, junto a su nombre (js/juego/cabeza.js) */
+quien-es{white-space:nowrap}cara-yo{display:inline-block;flex:none;width:1.6em;height:1.6em;margin:-.4em .2em -.4em 0;vertical-align:-.12em;background:center bottom/contain no-repeat}
+.player-row{padding:0 3px 0 5px;gap:4px}.player-row .rm{width:24px}.player-row .tag{padding:4px 4px;font-size:11px}.player-row cara-yo{width:29px;height:29px;margin:0}#g-list cara-yo{width:44px;height:44px;margin:-4px 0}
+.sr-marc cara-yo{width:24px;height:24px;margin:-2px -2px 0 -4px}.sr-tabla cara-yo{width:27px;height:27px;margin:-2px -3px 0 -3px}
+.sr-tira cara-yo{order:0;width:clamp(76px,14vh,118px);height:clamp(76px,14vh,118px);align-self:flex-end;margin:0 -14px 0 14px}.sr-tira.der cara-yo{order:2;margin:0 14px 0 -14px;transform:scaleX(-1)}
+.sr-carrera i{width:22px;height:22px;margin-left:-11px;top:-6px}.sr-carrera .me{z-index:1}.sr-carrera cara-yo{position:absolute;left:50%;bottom:0;width:120%;height:120%;margin:0 0 0 -60%}
+.fila cara-yo{width:44px;height:44px;margin:0}.fila .ficha{width:62px;height:62px;margin:6px -4px 0 -8px}#fTit cara-yo{width:1.3em;height:1.3em}
+.sr-marc li{padding:0 6px}.sr-gente:has(li:nth-child(13)){gap:7px 5px;left:8px;right:8px}.sr-gente:has(li:nth-child(13)) li{padding:7px 7px;font-size:15px}
+@media(max-width:350px){.player-row .tag:not(.yo .tag),.yo .lapiz{display:none}.fila .ficha{width:46px;height:46px}.fila cara-yo:not(.ficha){width:36px;height:36px}.sr-gente:has(li:nth-child(13)) li{font-size:13px;padding:7px 5px}}
+@media(max-height:480px){.sr-tira cara-yo{width:60px;height:60px}.sr-gente:has(li:nth-child(13)){gap:6px 4px;right:46%}.sr-gente:has(li:nth-child(13)) li{font-size:12px;padding:5px 5px}.sr-tabla cara-yo{width:22px;height:22px}}
+.sr-rival b cara-yo,.sr-apu button cara-yo{width:1.45em;height:1.45em;margin:-.35em .2em -.3em 0;vertical-align:-.3em}
+@media(max-height:480px){.sr-tabla.con ol:has(li:nth-child(15)){row-gap:2px}.sr-tabla.con ol:has(li:nth-child(15)) li{height:22px;font-size:13px}.sr-tabla ol:has(li:nth-child(15)) .tic{width:16px;height:15px;padding:3px;top:-3px;right:-4px}}
+.sr-apu button:first-child:nth-last-child(3),.sr-apu button:first-child:nth-last-child(3)~button{font-size:15px;padding:6px 3px}
