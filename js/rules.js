@@ -1,6 +1,7 @@
 // SALA: reglas comunes, sin DOM ni red. Lo propio del juego está en juego/reglas.js; aquí solo se le llama.
 // El anfitrión aplica todo esto; los demás solo le cuentan lo que hacen.
 import * as J from './juego/reglas.js';
+import { ponAspecto, sanoAspecto } from './juego/aspecto.js';
 export const { MIN, MAX, OPCIONES } = J;
 export const COLORS = ['#ff6b57', '#4f9fe8', '#ffcf6e', '#7cc56c', '#b78af0', '#ff9ec4', '#3fc4b4', '#ff9a3c', '#a8b4c4', '#c98a5a',
   '#d4e157', '#8c9eff', '#f48fb1', '#80deea', '#bcaaa4', '#ffab91', '#aed581', '#ce93d8', '#ffe082', '#90a4ae'];
@@ -20,11 +21,13 @@ export const ranking = room => [...room.players].sort((a, b) => b.score - a.scor
 export const tied = room => { const m = Math.max(...room.players.map(p => p.score)); return m > 0 ? room.players.filter(p => p.score === m) : []; };   // quien gana, o quienes empatan arriba
 export function setOpt(room, k, v) { const o = OPCIONES.find(q => q.k === k); if (room.phase !== 'lobby' || !o || !okOpt(o, v)) return false; room.opts[k] = v; return true; }
 
-export function join(room, id, name, bot = false) {
-  const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); return old; }
+// el aspecto de alguien: el color solo si está libre; lo que no valga se ignora
+export function viste(room, p, a) { if (!a || typeof a !== 'object') return; if (COLORS.includes(a.color) && !room.players.some(q => q !== p && q.color === a.color)) p.color = a.color; ponAspecto(p, a); }
+export function join(room, id, name, bot = false, look = null) {
+  const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); if (room.phase === 'lobby') viste(room, old, look); return old; }
   if (room.players.length >= MAX) return null;
   const color = COLORS.find(c => !room.players.some(p => p.color === c));
-  const p = { id, name: cleanName(name), color, score: 0, on: true, bot, wins: 0 }; room.players.push(p); if (room.g) J.entra?.(room, id); return p;
+  const p = { id, name: cleanName(name), color, score: 0, on: true, bot, wins: 0 }; room.players.push(p); viste(room, p, look); if (room.g) J.entra?.(room, id); return p;
 }
 export const addBot = room => { const free = J.BOTS.filter(b => !room.players.some(p => p.name === b)); return join(room, 'bot-' + Math.random().toString(36).slice(2, 8), free[Math.random() * free.length | 0] || 'Bot ' + (room.players.length + 1), true); };
 export const leave = (room, id) => { room.players = room.players.filter(p => p.id !== id); if (room.g) J.sale?.(room, id); };
@@ -59,7 +62,7 @@ export function destacados(room) {
 // lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala
 export function sane(r) {
   return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && !!r.opts && OPCIONES.every(o => okOpt(o, r.opts[o.k])) && [r.left, r.term, r.rev, r.round, r.time, r.after].every(Number.isFinite)
-    && Array.isArray(r.players) && r.players.length <= MAX && r.players.every(p => p && typeof p.id === 'string' && /^[\w-]{1,24}$/.test(p.id) && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && Number.isFinite(p.score) && Number.isFinite(p.wins))
+    && Array.isArray(r.players) && r.players.length <= MAX && r.players.every(p => p && typeof p.id === 'string' && /^[\w-]{1,24}$/.test(p.id) && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && sanoAspecto(p) && Number.isFinite(p.score) && Number.isFinite(p.wins))
     && (r.g === null ? r.phase === 'lobby' : !!r.g && typeof r.g === 'object' && J.sana(r.g));
 }
 export const saneFx = f => !!f && typeof f === 'object' && !!J.sanoFx(f);

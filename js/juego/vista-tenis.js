@@ -7,7 +7,7 @@ export const vistaPadel = o => vistaTenis({ ...o, padel: true });
 export function vistaTenis({ mundo, ids, yo, jug, A, pop, buzz, act, s: cambio, padel = false }) {
   const G = new THREE.Group(), n = ids.length, R = n === 3 ? 5.7 : padel ? 8 : 8.9, CRISTAL = n === 3 ? 7.7 : 10.5, C = {}; mundo.actores.add(G); let m = null, sigo = ids.includes(yo) ? yo : ids[0], T = 0, visto = 0, tarde = 0, llega = 0, avisado = 0, bloqueo = 0, puntoDe = 0, bote = 0, pared = 0, avisa = 0;
   const b = solid(bolaTenis()), sb = sombra(.26), aro = new THREE.Mesh(solid([[1.5, .16, .1, 0xffffff, 0, .67, 0], [1.5, .16, .1, 0xffffff, 0, -.67, 0], [.16, 1.5, .1, 0xffffff, .67, 0, 0], [.16, 1.5, .1, 0xffffff, -.67, 0, 0]]).geometry, new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })); aro.renderOrder = 9; aro.visible = false; b.visible = sb.visible = false; G.add(b, sb, aro);
-  for (const id of ids) { const u = muneco(id, jug(id).color)[padel ? 'pala' : 'raqueta'](); G.add(u.G); C[id] = { u, x: -.62, vel: 5 }; }
+  for (const id of ids) { const u = muneco(id, jug(id).color, jug(id))[padel ? 'pala' : 'raqueta'](); G.add(u.G); C[id] = { u, x: -.62, vel: 5 }; }
   // asiento de cada uno visto desde el tuyo: [seno, coseno]
   const giro = id => { const k = (ids.indexOf(id) - ids.indexOf(sigo) + n) % n * Math.PI * 2 / n; return [Math.sin(k), Math.cos(k), k]; };
   const sitio = (id, x, r = R) => { const [s, c] = giro(id); return [s * r + c * x, c * r - s * x]; };

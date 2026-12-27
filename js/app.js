@@ -13,6 +13,7 @@ import { DEPORTES, esEspecial } from './juego/reglas.js';
 import { NOMBRES } from './juego/textos.js';
 import { icono } from './juego/iconos.js';
 import { createHelp } from './ayuda.js';
+import { createEditor } from './editor.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(p); };
@@ -28,7 +29,7 @@ const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A
 
 // ---------- pantallas ----------
 let count = 0, optKey = '';
-const waiting = t => { editing = false; $('list').innerHTML = $('opts').innerHTML = optKey = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
+const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('opts').innerHTML = optKey = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
 function show(v) { view = v; body.dataset.v = v; body.classList.toggle('solo', S.solo); refresh(); despierta(); }
 // PANTALLA ENCENDIDA mientras estás en una sala. El sistema la suelta al salir de la página: al volver se pide otra vez
 let vela = null, pide = false;
@@ -48,37 +49,28 @@ function otro(b) {
   let done = false; const end = ok => { if (done) return; done = true; const t = n.value.trim(), v = +t; n.remove(); optKey = ''; if (ok && t && !(Number.isInteger(v) && v >= o.otro.min && v <= o.otro.max)) say(`Entre ${o.otro.min} y ${o.otro.max} ${o.otro.u}`); else if (ok && t) { A.option(); Room.act.set(o.k, v); } if (S.room) render(S.room); };
   n.onkeydown = e => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') { e.stopPropagation(); end(false); } }; n.onblur = () => end(true);
 }
-// jugadores: tocando tu fila cambias tu nombre. Mientras escribes, tu fila no se toca aunque entre o salga gente
-let editing = false;
-const row = p => { const n = `<span>${esc(p.name)}</span>`, yo = p.id === S.id; return `<li class="player-row ${yo ? 'yo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${yo ? `<button class="yo-b" aria-label="Cambiar tu nombre, ${esc(p.name)}">${n}${LAPIZ}</button>` : n}${wins(p.wins)}${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin red</em>'}${S.host && !yo ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`; };
-function drawList(r) {
-  const L = $('list'), keep = editing && L.querySelector('.editing'), i = r.players.findIndex(p => p.id === S.id); if (!keep || i < 0) { L.innerHTML = r.players.map(row).join(''); return; }
-  for (const li of [...L.children]) if (li !== keep) li.remove();
-  keep.insertAdjacentHTML('beforebegin', r.players.slice(0, i).map(row).join('')); keep.insertAdjacentHTML('afterend', r.players.slice(i + 1).map(row).join(''));
-}
-function edit(li) {
-  const me = Room.mine(); if (editing || !me) return; editing = true; A.edit(); li.classList.add('editing');
-  li.innerHTML = `<input maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Tu nombre" value="${esc(me.name)}">`; const n = li.firstChild; n.focus(); n.select();
-  n.onkeydown = e => { if (e.key === 'Enter') endEdit(); if (e.key === 'Escape') endEdit(false); }; n.onblur = () => setTimeout(endEdit, 150);   // la espera deja llegar el toque a lo que se haya pulsado
-}
-function endEdit(ok = true) {   // en blanco o sin cambios se queda como estaba
-  if (!editing) return; const v = $('list').querySelector('.editing input')?.value.trim(); editing = false; const me = Room.mine(); if (!me) return;
-  if (ok && v && R.cleanName(v) !== me.name) { const n = R.cleanName(v); $('name').value = n; try { localStorage.setItem(SLUG + '.name', n); } catch {} Room.act.name(n); } else render(S.room);
-  setTimeout(refresh, 400);
-}
+// jugadores: tocando tu fila cambias tu personaje. Hasta que lo abres una vez, un aviso te lo dice
+const VISTO = SLUG + '.personaje'; let visto = false; try { visto = !!localStorage.getItem(VISTO); } catch {}
+const row = p => { const n = `<span>${esc(p.name)}</span>`, yo = p.id === S.id; return `<li class="player-row ${yo ? 'yo' : ''} ${yo && !visto ? 'nuevo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${yo ? `<button class="yo-b" aria-label="Cambiar tu personaje, ${esc(p.name)}">${n}${LAPIZ}</button>${visto ? '' : '<b class="pista" aria-hidden="true">¡Toca y cambia tu personaje!</b>'}` : n}${wins(p.wins)}${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin red</em>'}${S.host && !yo ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`; };
+let listKey = ''; const drawList = r => { const h = r.players.map(row).join(''); if (h !== listKey) $('list').innerHTML = listKey = h; };   // si no cambia nada no se toca, para no cortar un toque
+const editor = createEditor($('pj'), {
+  mine: Room.mine, room: () => S.room, look: Room.act.look, A, onClose: () => setTimeout(refresh, 400),
+  name: v => { const n = R.cleanName(v); $('name').value = n; try { localStorage.setItem(SLUG + '.name', n); } catch {} Room.act.name(n); },
+});
+const edit = () => { if (phase !== 'lobby' || !Room.mine()) return; visto = true; try { localStorage.setItem(VISTO, 1); } catch {} drawList(S.room); editor.abre(); };
 function render(r) {
   const seated = R.seated(r); if (r.phase !== phase) { const was = phase; phase = r.phase; onPhase(was); }
   if (r.phase === 'lobby') {
-    $('code').textContent = S.code; $('count').textContent = r.players.length; drawList(r); drawOpts(r);
+    $('code').textContent = S.code; $('count').textContent = r.players.length; drawList(r); drawOpts(r); editor.pinta();
     $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? R.MIN - seated.length > 1 ? `Faltan ${R.MIN - seated.length} jugadores` : 'Falta otro jugador' : '¡A jugar!';
-    if (count && r.players.length !== count) r.players.length > count ? A.join(r.players.at(-1).bot) : A.leave(); if (r.players.length > count && !editing) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
+    if (count && r.players.length !== count) r.players.length > count ? A.join(r.players.at(-1).bot) : A.leave(); if (r.players.length > count) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
   } else count = 0;
   $('board').innerHTML = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
   drawGame(); if (r.phase === 'play' && r.g) juego.state(r);
   if (r.phase === 'end') fin.pie();
 }
 function onPhase(was) {
-  game(false); if (phase !== 'lobby') setTimeout(endEdit); if (phase !== 'end') fin.para();
+  game(false); if (phase !== 'lobby') editor.cierra(); if (phase !== 'end') fin.para();
   if (phase === 'lobby') { juego.clear(); optKey = ''; show('lobby'); }
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); if (phase === 'count' || was !== 'count') { secs = -1; hintKey = ''; $('big').textContent = $('pop').innerHTML = $('feed').innerHTML = ''; juego.begin(S.room); } show('play'); }
   if (phase === 'end') { settings(false); juego.clear(); $('pop').innerHTML = $('feed').innerHTML = ''; show('end'); fin.empieza(S.room); }
@@ -94,9 +86,9 @@ async function update(odd) {
   if (stale || asking || performance.now() - asked < 8000) return; asking = true; asked = performance.now();
   try { const t = await (await fetch('./js/version.js', { cache: 'no-store' })).text(), n = /'(\w+)'/.exec(t)?.[1]; if (n && n !== V && sessionStorage.getItem(SLUG + '.upd') !== n) { stale = n; refresh(); } else if (odd && !S.host && !S.ok) say('El anfitrión tiene una versión antigua: que recargue la página'); } catch {} asking = false;
 }
-function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editing)) { sessionStorage.setItem(SLUG + '.upd', stale); stale = false; location.reload(); } }
+function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editor.abierto)) { sessionStorage.setItem(SLUG + '.upd', stale); stale = false; location.reload(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { update(); despierta(); } }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
-function goHome() { editing = false; settings(false); game(false); fin.para(); juego.clear(); show('home'); A.play(''); }
+function goHome() { editor.cierra(false); settings(false); game(false); fin.para(); juego.clear(); show('home'); A.play(''); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem(SLUG + '.name', n); } catch {} return n; };
@@ -106,7 +98,7 @@ $('create').onclick = () => { if (invite) return $('join').requestSubmit();  A.e
 $('join').onsubmit = e => { e.preventDefault(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return A.playError(), say('El código tiene 5 letras o números'); A.enter(); phase = ''; $('code').textContent = c; waiting('Buscando la sala…'); show('lobby'); Room.enter(nameOf(), c); };
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
 $('start').onclick = () => { A.enter(); Room.act.start(); }; $('bot').onclick = () => Room.act.bot();
-$('v-lobby').addEventListener('click', e => { const c = e.target.closest('[data-k]'), ot = e.target.closest('[data-otro]'), rm = e.target.closest('[data-rm]'); if (c) { A.option(); Room.act.set(c.dataset.k, R.OPCIONES.find(o => o.k === c.dataset.k).valores[c.dataset.i]); } if (ot) otro(ot); if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo) edit(yo); });
+$('v-lobby').addEventListener('click', e => { const c = e.target.closest('[data-k]'), ot = e.target.closest('[data-otro]'), rm = e.target.closest('[data-rm]'); if (c) { A.option(); Room.act.set(c.dataset.k, R.OPCIONES.find(o => o.k === c.dataset.k).valores[c.dataset.i]); } if (ot) otro(ot); if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo && !rm) edit(); });
 const quit = () => { Room.quit(); phase = ''; goHome(); };
 for (const b of document.querySelectorAll('[data-quit]')) b.onclick = quit;
 const link = () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); return u.href; };
@@ -146,7 +138,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') elegir(false); });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute(); });   // M: silencio total, menos al escribir
 
-let hintKey = '', last = performance.now(), T = 0;
+let tam = '', hintKey = '', last = performance.now(), T = 0;
 function frame(dt) {
   T += dt; const r = S.room;
   if (view === 'play' && r) {
@@ -154,7 +146,7 @@ function frame(dt) {
     const s = Math.ceil(r.left); if (s !== secs) { secs = s; const reloj = phase === 'play' && r.left > 0; $('time').textContent = reloj ? `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` : ''; $('time').classList.toggle('hurry', reloj && s <= 10); if (phase === 'count') { $('big').textContent = s > 3 || s < 1 ? '' : s; if (s <= 3 && s > 0) A.count(s); } else { $('big').textContent = ''; if (reloj && s <= 10) A.hurry(s); } }
     const [t, sub, cls = ''] = guia(r, Room.mine()); if (t + sub + cls !== hintKey) { hintKey = t + sub + cls; $('hint').textContent = t; $('hint').className = cls; $('sub').textContent = sub; }
   }
-  sc.frame(dt, T, view === 'play');
+  if (!editor.abierto || tam !== innerWidth + 'x' + innerHeight) { tam = innerWidth + 'x' + innerHeight; sc.frame(dt, T, view === 'play'); }   // con el editor abierto el fondo se queda quieto: la gráfica es para él
 }
 function loop(n) { requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n; if (dt > 0) frame(dt); }
 requestAnimationFrame(loop);

@@ -1,5 +1,7 @@
 // VÓXELES: cajas [ancho, alto, fondo, color, x, y, z, giroY] fundidas en una geometría (como en Pique), bolas y muñecos.
 import * as THREE from 'three';
+import { PIELES, aspecto } from './aspecto.js';
+import { pelo, gorro } from './gorros.js';
 const BX = new THREE.BoxGeometry(1, 1, 1), BP = BX.attributes.position, BN = BX.attributes.normal, BI = BX.index.array, EJES = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
 export function boxGeo(L) {
   const p = [], n = [], c = [], e = [], ix = [];   // e: dónde cae cada vértice en su cara y cuánto mide la cara, para pintar los cantos
@@ -22,17 +24,15 @@ export const bolo = () => boxGeo([[.26, .12, .26, 0xe8ecf2, 0, .06, 0], [.36, .3
 const GS = new THREE.MeshBasicMaterial({ color: 0x120c1e, transparent: true, opacity: .32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function sombra(r) { const m = new THREE.Mesh(boxGeo([[r * 2, .01, r * 1.2, 0, 0, 0, 0], [r * 1.2, .01, r * 2, 0, 0, 0, 0]]), GS); m.renderOrder = 1; return m; }
 
-// MUÑECO: mira a +z. El color es el del jugador; la piel y el pelo salen de su nombre en la sala, siempre los mismos
-const PIEL = [0xffd9b8, 0xf0b98d, 0xc98a5a, 0x8a5a3c], PELO = [0x3a2418, 0x7a4526, 0xe8b84a, 0x3d3552, 0xc65a2e, 0xb8b4c0];
-const pica = s => { let h = 7; for (const c of s) h = h * 31 + c.charCodeAt(0) >>> 0; return h; };
-export function muneco(id, color) {
-  const c = parseInt(color.slice(1), 16), h = pica(id), piel = PIEL[h % 4], pelo = PELO[(h >> 3) % 6], est = (h >> 7) % 4, osc = mezcla(c, .72), G = new THREE.Group(), cu = new THREE.Group(); G.add(cu);
+// MUÑECO: mira a +z. El color es el del jugador; piel, peinado y sombrero los elige él (aspecto.js) o salen de su id
+export const cabeza = (c, { pi, pe, so }) => { const piel = parseInt(PIELES[pi].slice(1), 16); return [[.74, .66, .66, piel, 0, .36, 0], ...pelo(pe, so, c), ...gorro(so, c), [.12, .18, .05, 0x2a1c12, -.17, .36, .33], [.12, .18, .05, 0x2a1c12, .17, .36, .33], [.05, .06, .06, 0xffffff, -.15, .41, .335], [.05, .06, .06, 0xffffff, .19, .41, .335], [.2, .06, .05, 0xa8452f, 0, .16, .33]]; };
+export function muneco(id, color, asp) {
+  const c = parseInt(color.slice(1), 16), a = aspecto({ ...asp, id }), piel = parseInt(PIELES[a.pi].slice(1), 16), osc = mezcla(c, .72), G = new THREE.Group(), cu = new THREE.Group(); G.add(cu);
   const parte = (L, x, y, z, p = cu) => { const g = new THREE.Group(); g.position.set(x, y, z); g.add(solid(L)); p.add(g); return g; };
   const pierna = s => parte([[.24, .3, .26, piel, 0, -.15, 0], [.27, .14, .4, 0xffffff, 0, -.37, .05], [.27, .05, .41, osc, 0, -.44, .05]], s * .17, .46, 0, G);
   const pi = pierna(-1), pd = pierna(1);
   parte([[.68, .5, .42, c, 0, .43, 0], [.7, .18, .44, osc, 0, .1, 0], [.7, .07, .44, 0xffffff, 0, .3, 0]], 0, .42, 0);
-  const pl = [[.8, .2, .74, pelo, 0, .72, -.02], [.82, .42, .2, pelo, 0, .45, -.32]]; if (est === 1) pl.push([.26, .26, .26, pelo, 0, .92, -.1]); if (est === 2) pl.push([.2, .6, .5, pelo, -.36, .3, -.14], [.2, .6, .5, pelo, .36, .3, -.14]); if (est === 3) pl.push([.84, .14, .78, c, 0, .62, 0], [.7, .08, .3, osc, 0, .58, .46]);
-  const ca = parte([[.74, .66, .66, piel, 0, .36, 0], ...pl, [.12, .18, .05, 0x2a1c12, -.17, .36, .33], [.12, .18, .05, 0x2a1c12, .17, .36, .33], [.05, .06, .06, 0xffffff, -.15, .41, .335], [.05, .06, .06, 0xffffff, .19, .41, .335], [.2, .06, .05, 0xa8452f, 0, .16, .33]], 0, 1.1, 0);
+  const ca = parte(cabeza(c, a), 0, 1.1, 0);
   const brazo = s => parte([[.2, .22, .24, c, 0, -.06, 0], [.17, .3, .19, piel, 0, -.3, 0]], s * .44, 1.02, 0), bi = brazo(1), bd = brazo(-1);   // bd: la mano que juega
   const som = sombra(.42); som.position.y = .02; G.add(som);
   let t = Math.random() * 6, corre = 0;

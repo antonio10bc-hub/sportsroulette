@@ -12,7 +12,7 @@ export function vistaArco({ mundo, ids, yo, jug, A, pop, buzz, act }) {
   const brisa = createBrisa({ cam: mundo.cam, ancho: 3.4, carriles: [[4.5, -7], [.75, -5], [3.9, -10.5], [4.9, -4.5], [1.3, -10.5], [.6, -7.5], [4.2, -5.5]] }); G.add(brisa.m);   // por encima y por debajo de la diana, o por detrás: nunca la tapan
   const mira = libre(boxGeo([[.5, .07, .02, 0xffffff, -.62, 0, 0], [.5, .07, .02, 0xffffff, .62, 0, 0], [.07, .5, .02, 0xffffff, 0, .62, 0], [.07, .5, .02, 0xffffff, 0, -.62, 0], [.1, .1, .02, 0xffffff, 0, 0, 0]]), { depthTest: true, depthFunc: THREE.AlwaysDepth });   // apunta su profundidad, para que la niebla no la tape
   const ojo = new THREE.Vector3(); G.add(mira);
-  ids.forEach((id, i) => { const u = muneco(id, jug(id).color).arco(), x = fila(ids, i, 2.3); u.G.position.set(x, 0, ZT); u.G.rotation.y = Math.PI; G.add(u.G); C[id] = { u, x, n: 0, pts: 0, F: [] }; });
+  ids.forEach((id, i) => { const u = muneco(id, jug(id).color, jug(id)).arco(), x = fila(ids, i, 2.3); u.G.position.set(x, 0, ZT); u.G.rotation.y = Math.PI; G.add(u.G); C[id] = { u, x, n: 0, pts: 0, F: [] }; });
   const geo = c => boxGeo([[.05, .05, 1, 0xe9d2a8, 0, 0, .5], [.1, .1, .12, 0x8a94a6, 0, 0, .02], [.22, .04, .26, c, 0, 0, .95], [.04, .22, .26, c, 0, 0, .95]]);
   function sale(id, x, y, t0) { const c = C[id], q = solid(geo(parseInt(jug(id).color.slice(1), 16))); G.add(q); c.F.push({ q, x: x / 100, y: y / 100, t0, dx: diana(m, t0 + VUELO), ya: false }); c.u.haz('dispara'); if (id === sigo) A.flecha(); }
   function clava(id, f) {

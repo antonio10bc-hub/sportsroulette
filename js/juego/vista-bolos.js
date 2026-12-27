@@ -6,7 +6,7 @@ const Z = 6.5, H = 1 / 120;
 export function vistaBolos({ mundo, ids, yo, jug, A, pop, buzz, act }) {
   const G = new THREE.Group(), geo = bolo(), n = ids.length, C = {}; mundo.actores.add(G); let m = null, sigo = ids.includes(yo) ? yo : ids[0], T = 0, fijo = 0;
   ids.forEach((id, i) => {
-    const cx = (i - (n - 1) / 2) * CARRIL.paso, u = muneco(id, jug(id).color), b = solid(bolaBolos(parseInt(jug(id).color.slice(1), 16))), sb = sombra(.4); u.G.rotation.y = Math.PI; u.G.position.set(cx - 1.05, 0, Z + 1.1); G.add(u.G, b, sb);
+    const cx = (i - (n - 1) / 2) * CARRIL.paso, u = muneco(id, jug(id).color, jug(id)), b = solid(bolaBolos(parseInt(jug(id).color.slice(1), 16))), sb = sombra(.4); u.G.rotation.y = Math.PI; u.G.position.set(cx - 1.05, 0, Z + 1.1); G.add(u.G, b, sb);
     const p = PINS.map(([x, z]) => { const q = new THREE.Group(), v = solid(geo); q.add(v); q.position.set(cx + x, 0, Z + z); G.add(q); return { q, cae: 0, dir: 0, y: 0, vy: 0, on: true }; });
     C[id] = { cx, u, b, sb, p, x: 0, obj: 0, n: 0, s: null, t0: 0, pie: TODOS, tras: 0, pts: 0, h: [], ya: 0, meta: null };
   });
