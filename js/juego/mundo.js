@@ -29,15 +29,19 @@ export function createMundo(canvas) {
   const GEN = 90, gente = new THREE.InstancedMesh(boxGeo([[.56, .5, .4, 0xffffff, 0, .25, 0]]), toon, GEN); const caras = new THREE.InstancedMesh(boxGeo([[.44, .4, .4, 0xf6cfa8, 0, .7, 0], [.48, .14, .44, 0x5a3a28, 0, .94, -.01], [.46, .3, .1, 0x5a3a28, 0, .78, -.2], [.07, .1, .04, 0x2a1c12, -.1, .72, .2], [.07, .1, .04, 0x2a1c12, .1, .72, .2]]), toon, GEN); caras.instanceMatrix = gente.instanceMatrix; caras.frustumCulled = gente.frustumCulled = false; caras.receiveShadow = gente.receiveShadow = gente.castShadow = true; scene.add(caras); gente.count = 0; gente.setColorAt(0, new THREE.Color()); scene.add(gente); let sitios = [], pub = 0;
   // chispas y confeti: un lote de cubos
   const bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), NB), P = [], o = new THREE.Object3D(), tc = new THREE.Color(); bits.frustumCulled = false; bits.count = 0; bits.setColorAt(0, tc); scene.add(bits);
-  const U = { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2() }, asp: { value: 1 }, foco: { value: 1 }, rincon: { value: 0 }, flash: { value: 0 }, gris: { value: 0 }, tor: { value: 0 }, rayo: { value: 0 }, seno: { value: 0 }, sop: { value: 1 }, tt: { value: 0 } };
+  const U = { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2() }, asp: { value: 1 }, foco: { value: 1 }, rincon: { value: 0 }, flash: { value: 0 }, gris: { value: 0 }, tor: { value: 0 }, rayo: { value: 0 }, seno: { value: 0 }, sop: { value: 1 }, tt: { value: 0 }, nie: { value: 0 }, nd: { value: 30 }, noc: { value: 0 }, fo: { value: new THREE.Vector4(-9, 0, 1, 1) }, fb: { value: new THREE.Vector3(-9, 0, 1) } };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), acabado(U)), ps = new THREE.Scene(), pc = new THREE.Camera(); quad.frustumCulled = false; ps.add(quad);
   let rt = null, hecho = -1;
   function calidad(X, H) { const q = CALIDAD[nivel]; if (hecho !== nivel) { hecho = nivel; rt?.dispose(); rt = new THREE.WebGLRenderTarget(X, H, { samples: q.muestras }); rt.depthTexture = new THREE.DepthTexture(X, H, THREE.UnsignedIntType); U.t.value = rt.texture; U.d.value = rt.depthTexture; U.rincon.value = q.rincon; luz.sombras = sun.castShadow = !!q.sombra; if (q.sombra) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.sombra, q.sombra); } } else rt.setSize(X, H); }
-  const pos = new THREE.Vector3(0, 9, 17), mir = new THREE.Vector3(0, 1, 0), qp = pos.clone(), qm = mir.clone(), V = new THREE.Vector3(); let k = 3, tiembla = 0, gris = 0, truena = 0, cae = 0;
+  const pos = new THREE.Vector3(0, 9, 17), mir = new THREE.Vector3(0, 1, 0), qp = pos.clone(), qm = mir.clone(), V = new THREE.Vector3(); let k = 3, tiembla = 0, gris = 0, truena = 0, cae = 0, densa = 0, noche = 0, nieva = false;
   const suelta = g => g && (scene.remove(g), g.traverse(m => m.geometry?.dispose()));
   const api = {
     THREE, scene, cam, animo: .15, actores: new THREE.Group(), get campo() { return nombre; }, medida: [0, 0], get memoria() { return gl.info.memory.geometries; }, get nivel() { return nivel; }, apaga(v) { gris = v; },
     // TORMENTA: cielo negro, lluvia, rayos y hojas volando. sopla: hacia dónde va el viento; alRayo: para que suene el trueno
+    // CLIMA del cambio especial que toque: huracan, niebla, noche o hielo; con cualquier otra cosa, buen tiempo
+    clima(s) { this.tormenta(s === 'huracan'); densa = s === 'niebla' ? .6 : 0; noche = s === 'noche' ? 1 : 0; nieva = s === 'hielo'; U.nd.value = 30; U.fo.value.x = U.fb.value.x = -9; },
+    bruma(v, x, y, z) { densa = v; U.nd.value = cam.position.distanceTo(V.set(x, y, z)); },   // v: de 0 a 1, cuánto tapa lo que hay en ese punto
+    foco(x, y, z) { const d = cam.position.distanceTo(V.set(x, 0, z)), r = 2.1 * U.foco.value * U.px.value.y / d, s = Math.max(.18, (cam.position.y - 0) / d), a = U.asp.value; V.project(cam); U.fo.value.set((V.x * .5 + .5) * a, V.y * .5 + .5, r, r * s); V.set(x, y, z).project(cam); U.fb.value.set((V.x * .5 + .5) * a, V.y * .5 + .5, r * .5); },
     hay: false, sopla: 1, alRayo: null, tormenta(v) { if (v && !this.hay) truena = 1.1; this.hay = v; }, get quieta() { return t0 >= TRANSICION; }, get avance() { return Math.min(1, t0 / TRANSICION); },
     resize() { const w = innerWidth, h = innerHeight, q = CALIDAD[nivel], H = Math.max(1, Math.round(Math.min(h * Math.min(q.dpr, devicePixelRatio || 1), q.alto))), X = Math.max(1, Math.round(H * w / h)); gl.setSize(X, H, false); calidad(X, H); U.px.value.set(1 / X, 1 / H); U.asp.value = w / h; cam.aspect = w / h; cam.fov = cam.aspect < .8 ? 62 : 46; U.foco.value = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateProjectionMatrix(); },
     // transforma el escenario. n: cuántos juegan; ya: sin animación
@@ -64,6 +68,8 @@ export function createMundo(canvas) {
     },
   };
   function clima(dt) {
+    U.nie.value += (densa - U.nie.value) * Math.min(1, dt * 3); U.noc.value += (noche - U.noc.value) * Math.min(1, dt * 2.5); if (densa && !api.hay && !quieto) U.tt.value = (U.tt.value + dt) % 600;
+    if (nieva && !quieto && (cae -= dt) < 0 && P.length < NB >> nivel + 1) { cae = .035 + nivel * .03; P.push({ x: mir.x + (Math.random() - .5) * 15, y: 4 + Math.random() * 4, z: mir.z + (Math.random() - .25) * 16, vx: .8, vy: -1.4, vz: 0, s: .15, t: 0, papel: true, c: 0xffffff }); }
     const v = U.tor.value += ((api.hay ? 1 : 0) - U.tor.value) * Math.min(1, dt * 2.2), r = U.rayo.value = Math.max(0, U.rayo.value - dt * 1.7); if (v < .004 && !api.hay) { if (v) { U.tor.value = U.rayo.value = 0; sun.intensity = 1.3; hemi.intensity = 2.65; } return; }
     sun.intensity = 1.3 - .85 * v + r * .5; hemi.intensity = 2.65 - .85 * v + r * .35; const w = api.sopla < 0 ? -1 : 1; U.sop.value += (w - U.sop.value) * Math.min(1, dt * 1.5); if (quieto || !api.hay) return; U.tt.value = (U.tt.value + dt) % 600;
     if ((truena -= dt) < 0) { truena = 3.8 + Math.random() * 4; U.seno.value = Math.random() * 9; U.rayo.value = 1; U.flash.value = Math.max(U.flash.value, .22); api.golpe(.22); api.alRayo?.(); }   // un solo fogonazo suave y espaciado

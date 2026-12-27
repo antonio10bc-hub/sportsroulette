@@ -47,4 +47,8 @@ export const CAMPOS = {
     return [z < 6.5 ? .25 : 0, (Math.floor(x / 1) + Math.floor(z / 1)) % 2 ? 0x6a45b8 : 0x7c54cc]; },
     piezas(n) { const w = n * 4.4 + 1.2, L = [[w, 1.5, .5, 0xff5f9a, 0, 2.55, -12.1], [w, .16, .56, 0xffcf6e, 0, 1.75, -12.1], [w, .16, .56, 0xffcf6e, 0, 3.35, -12.1], [w + .4, 3.6, .5, 0x3a2566, 0, 1.6, -13.4]]; for (let i = 0; i < n * 5; i++) L.push([.42, .42, .1, i % 2 ? 0xffffff : 0xffcf6e, (i - (n * 5 - 1) / 2) * .86, 2.55, -11.82]); return L; }, gente: () => [] },
 };
+// con HIELO: el mismo campo, helado. En golf el agua se puede pisar; en bolos, la calle es una pista
+const HI = (x, z) => mezcla(0xbfe6f7, .95 + ruido(Math.floor(x * 1.3 + z * .4), Math.floor(z / 2)) * .1);
+CAMPOS.golfhielo = { ...CAMPOS.golf, suelo(x, z) { const q = CAMPOS.golf.suelo(x, z); return q && (golf(x, z) === 'agua' ? [-.02, HI(x, z)] : golf(x, z) === 'arena' ? q : [q[0], mezcla(q[1], 1.12)]); } };
+CAMPOS.boloshielo = { ...CAMPOS.bolos, suelo(x, z, n) { const q = CAMPOS.bolos.suelo(x, z, n), a = Math.abs(((x + n * 2.2) % 4.4 + 4.4) % 4.4 - 2.2); return q && q[0] === 0 && z < 6.5 && z > -11.8 && a <= 1.5 ? [0, q[1] === 0xa8582c ? 0x5aa9d6 : HI(x, z)] : q; } };
 export const publico = i => PUB[i * 7 % 8];

@@ -11,10 +11,10 @@ export const DEPORTES = { bolos, tenis, arco, baloncesto, golf, padel, comba, va
 export const RUEDA = ['bolos', 'tenis', 'arco', 'especial', 'baloncesto', 'golf', 'padel', 'especial'];   // los gajos de la ruleta
 export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
 // SORPRESAS: desde la ronda 2, una ruleta pequeña de dos gajos dice si el partido es normal o lleva un cambio
-export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], doble: LISTA }, TOCA = .5;
+export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], doble: LISTA, niebla: ['arco', 'golf'], canasta: ['baloncesto'], hielo: ['bolos', 'golf'], noche: ['tenis', 'padel'] }, TOCA = .5;
 export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !esEspecial(g.P[0].d), duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : 0);
 const sorpresa = (d, rnd) => { if (rnd() >= TOCA) return ''; const L = Object.keys(SORPRESAS).filter(s => SORPRESAS[s].includes(d)); return L[rnd() * L.length | 0]; };
-function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); if (P.s === 'gigante') m.gig = 1; return m; }
+function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie' }[P.s]; if (k) m[k] = 1; return m; }
 // PREMIO de un partido: [quien gana, el segundo]. La última ronda vale el doble, para que se pueda remontar
 export const premio = (g, rondas, P) => { const k = (P.s === 'doble' ? 2 : 1) * (g.n === rondas ? 2 : 1); return esEspecial(P.d) ? [2 * k, k] : [k, 0]; };
 export const MIN = 2, MAX = 10, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
@@ -45,11 +45,11 @@ const ficha = (g, id) => g.st[id] ||= CERO();
 function ronda(room, T, rnd) {
   const g = room.g, ids = room.players.filter(p => p.on || p.bot).map(p => p.id); g.n++; g.fase = 'ruleta'; g.ini = T; g.ok = []; g.ap = {}; for (const p of room.players) ficha(g, p.id);
   if (g.pr) { g.fase = 'duelo'; g.sube = {}; g.P = [{ d: g.pr, j: ids, m: null }]; return; }   // práctica: directo al deporte elegido
-  const esp = tocaEspecial(g.n, room.opts.rondas); g.P = ids.length < 2 ? [] : esp ? [{ d: ESPECIALES[g.e++ % 2], j: ids, m: null }] : empareja(g, ids, rnd); g.sube = {}; if (esp) return; g.ant = [];
+  const esp = tocaEspecial(g.n, room.opts.rondas); const toca = ESPECIALES[g.e++ % 2], eli = g.n === room.opts.rondas && g.eli?.d ? g.eli : null; if (!esp) g.e--; g.P = ids.length < 2 ? [] : esp ? [{ d: eli?.d || toca, j: ids, m: null, ...eli && { por: eli.id } }] : empareja(g, ids, rnd); g.sube = {}; if (esp) return; g.ant = [];
   for (const { d, j } of g.P) { for (const i of j) { const s = ficha(g, i); s.d[d] = (s.d[d] || 0) + 1; s.u = d; if (j.length === 3) s.trios++; } for (const a of j) for (const b of j) if (a < b) { const k = par(a, b); g.riv[k] = (g.riv[k] || 0) + 1; g.ant.push(k); } }
   for (const p of g.P) { p.m = null; p.s = conMini(g) ? sorpresa(p.d, rnd) : ''; }
 }
-export function nueva(room, rnd = Math.random) { room.g = { n: 0, fase: 'listos', ini: 0, P: [], ok: [], ap: {}, riv: {}, ant: [], sube: {}, st: {}, e: rnd() * 2 | 0 }; for (const p of room.players) ficha(room.g, p.id); return room.g; }
+export function nueva(room, rnd = Math.random) { room.g = { n: 0, fase: 'listos', ini: 0, P: [], ok: [], ap: {}, riv: {}, ant: [], sube: {}, st: {}, eli: null, e: rnd() * 2 | 0 }; for (const p of room.players) ficha(room.g, p.id); return room.g; }
 // CONFIRMAR: ninguna ronda empieza hasta que todos los conectados dicen que están listos
 export const espera = g => g.fase === 'listos' || g.fase === 'resultado', faltan = room => room.players.filter(p => (p.on || p.bot) && !room.g.ok.includes(p.id));
 const apuntar = g => (id, k, n, max) => { const s = ficha(g, id); s[k] = max ? Math.max(s[k], n) : s[k] + n; };
@@ -57,7 +57,10 @@ function cierra(room, T) {
   const g = room.g; g.fase = 'resultado'; g.ini = T; g.ok = []; room.left = 0;
   for (const P of g.P) { const m = P.m; if (!m.fin) DEPORTES[P.d].corta ? DEPORTES[P.d].corta(m) : Object.assign(m, { fin: true, gan: [...m.j] }); for (const id of P.j) { const s = ficha(g, id), w = m.gan.includes(id), [a, b] = premio(g, room.opts.rondas, P), n = w ? a : m.seg?.includes(id) ? b : 0; s[w ? 'gana' : 'pierde']++; if (n) suma1(room, id, n); } }
   for (const id in g.ap) if (acierta(g, id) && ++ficha(g, id).aciertos % PAR === 0) suma1(room, id, 1);
+  if (!g.pr && g.n === room.opts.rondas - 1) g.eli = ultimo(room);
 }
+// EL ÚLTIMO ELIGE: antes de la final, quien va último escoge cuál de las especiales se juega. Si empatan, quien menos partidos ha ganado; si van todos igual, nadie
+export function ultimo(room) { const L = room.players.filter(p => p.on || p.bot), min = Math.min(...L.map(p => p.score)), U = L.filter(p => p.score === min); if (U.length === L.length) return null; return { id: U.reduce((a, p) => ficha(room.g, p.id).gana < ficha(room.g, a.id).gana ? p : a).id, d: '' }; }
 function suma1(room, id, n) { const p = room.players.find(q => q.id === id); if (p) { p.score += n; room.g.sube[id] = (room.g.sube[id] || 0) + n; } }
 // APUESTAS: quien ya ha acabado (o acaba de llegar) dice quién gana otro partido. Dos aciertos, un punto. Se cierran antes del final, para que no sea ir a lo seguro
 export const PAR = 2, CIERRA = 8;
@@ -80,12 +83,12 @@ export const partidoDe = (g, id) => g.P.find(P => P.j.includes(id));
 const calla = new Map();   // cuándo mandó cada uno su última cara: una por segundo como mucho
 export function accion(room, p, a) {
   const g = room.g; if (Number.isInteger(a.emo)) { const f = { k: 'emo', id: p.id, e: a.emo, m: a.m || '' }, u = calla.get(p.id); if (!sanoFx(f) || u !== undefined && Math.abs(room.time - u) < 1) return null; calla.set(p.id, room.time); return { fx: [f], lento: true }; }
-  if (a.listo) { if (!espera(g) || g.n >= room.opts.rondas) return null; if (a.listo === 2) { if (!g.ok.includes(p.id) || room.time - g.ini < PLANTON) return null; g.ya = 1; return {}; } if (a.n !== g.n || g.ok.includes(p.id)) return null; g.ok.push(p.id); return {}; }
+  if (a.listo) { if (!espera(g) || g.n >= room.opts.rondas) return null; if (a.listo === 2) { if (!g.ok.includes(p.id) || room.time - g.ini < PLANTON) return null; g.ya = 1; return {}; } if (a.n !== g.n || g.ok.includes(p.id)) return null; g.ok.push(p.id); if (g.eli?.id === p.id && !g.eli.d && ESPECIALES.includes(a.d)) g.eli.d = a.d; return {}; }
   if (a.ap !== undefined) { if (a.n !== g.n || !apostables(g, p.id, room.time).some(P => P.j.includes(a.ap))) return null; g.ap[p.id] = a.ap; return {}; }
   const P = g.fase === 'partido' && partidoDe(g, p.id); const o = P && DEPORTES[P.d].jugada(P.m, p.id, a, room.time, apuntar(g)); return !o ? null : o === 'lento' ? { lento: true } : {};
 }
 export function bot(room, p, rnd = Math.random) {
-  const g = room.g, t = room.time - g.ini; if (espera(g) && g.n < room.opts.rondas && !g.ok.includes(p.id) && t > (g.fase === 'listos' ? .8 : REPASO) && rnd() < .09) return { a: { listo: 1, n: g.n }, wait: .1 };
+  const g = room.g, t = room.time - g.ini; if (espera(g) && g.n < room.opts.rondas && !g.ok.includes(p.id) && t > (g.fase === 'listos' ? .8 : REPASO) && rnd() < .09) return { a: { listo: 1, n: g.n, ...g.eli?.id === p.id && { d: ESPECIALES[rnd() * 2 | 0] } }, wait: .1 };
   if (g.fase === 'resultado' && t > 1 && t < 5 && rnd() < .006) { const gano = !!g.sube[p.id]; return { a: { emo: (gano ? [0, 4, 5] : [1, 2, 3])[rnd() * 3 | 0] }, wait: .1 }; }
   const P = g.fase === 'partido' && partidoDe(g, p.id); if (g.fase === 'partido' && (!P || P.m.fin) && rnd() < .02) { const L = apostables(g, p.id, room.time); if (L.length) { const j = L[rnd() * L.length | 0].j; return { a: { ap: j[rnd() * j.length | 0], n: g.n }, wait: .1 }; } }
   return { a: P && !P.m.fin ? DEPORTES[P.d].bot(P.m, p.id, room.time, rnd) : null, wait: .1 };
@@ -97,8 +100,8 @@ export function sale(room, id) {
   if (m) { m.j = P.j; if (P.j.length < 2) Object.assign(m, { fin: true, gan: [...P.j], f: room.time }); else if ((P.d === 'tenis' || P.d === 'padel') && !m.fin && (m.v.a === id || m.v.de === id)) m.hasta = room.time + .1, m.v = { ...m.v, a: P.j[0], de: P.j[0] }; }
 }
 const F = Number.isFinite, S = s => typeof s === 'string' && s.length < 25;
-export const sana = g => [g.n, g.ini].every(F) && FASES.includes(g.fase) && !!g.st && !!g.riv && Array.isArray(g.ant) && !!g.sube && typeof g.sube === 'object' && Object.values(g.sube).every(F) && F(g.e) && Array.isArray(g.ok) && g.ok.length <= 40 && g.ok.every(S) && !!g.ap && typeof g.ap === 'object' && Object.keys(g.ap).length <= 40 && Object.values(g.ap).every(S) && Array.isArray(g.P) && g.P.length <= 5
-  && g.P.every(P => P && !!DEPORTES[P.d] && (!P.s || Object.hasOwn(SORPRESAS, P.s)) && Array.isArray(P.j) && P.j.length <= (esEspecial(P.d) ? MAX : 3) && P.j.every(S) && (P.m ? Array.isArray(P.m.gan) && P.m.gan.every(S) && Array.isArray(P.m.j) && P.m.j.length <= MAX && F(P.m.lim) && DEPORTES[P.d].sana(P.m) : g.fase === 'ruleta' || g.fase === 'duelo'))
+export const sana = g => [g.n, g.ini].every(F) && FASES.includes(g.fase) && !!g.st && !!g.riv && Array.isArray(g.ant) && !!g.sube && typeof g.sube === 'object' && Object.values(g.sube).every(F) && F(g.e) && (g.eli == null || S(g.eli.id) && (g.eli.d === '' || ESPECIALES.includes(g.eli.d))) && Array.isArray(g.ok) && g.ok.length <= 40 && g.ok.every(S) && !!g.ap && typeof g.ap === 'object' && Object.keys(g.ap).length <= 40 && Object.values(g.ap).every(S) && Array.isArray(g.P) && g.P.length <= 5
+  && g.P.every(P => P && !!DEPORTES[P.d] && (!P.s || Object.hasOwn(SORPRESAS, P.s)) && (P.por === undefined || S(P.por)) && Array.isArray(P.j) && P.j.length <= (esEspecial(P.d) ? MAX : 3) && P.j.every(S) && (P.m ? Array.isArray(P.m.gan) && P.m.gan.every(S) && Array.isArray(P.m.j) && P.m.j.length <= MAX && F(P.m.lim) && DEPORTES[P.d].sana(P.m) : g.fase === 'ruleta' || g.fase === 'duelo'))
   && Object.values(g.st).every(s => s && Object.keys(CERO()).every(k => k === 'd' || k === 'u' || F(s[k])));
 export const CARAS = 6, sanoFx = f => f.k === 'emo' && S(f.id) && S(f.m) && Number.isInteger(f.e) && f.e >= 0 && f.e < CARAS;   // lo único suelto son las caras; el resto se cuenta en el estado
 // FINAL

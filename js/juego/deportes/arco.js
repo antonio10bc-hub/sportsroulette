@@ -19,7 +19,7 @@ export function tick(m, T) {
 }
 export function bot(m, id, T, rnd) {
   const b = m.b[id]; if (!b || b.ya || m.fin || T < b.listo + 1.6 || rnd() < .88) return null;
-  const g = () => (rnd() + rnd() + rnd() - 1.5) * 90; return { x: g() + viento(m, id) * 18, y: g() };
+  const g = () => (rnd() + rnd() + rnd() - 1.5) * (m.nie ? 125 : 90); return { x: g() + viento(m, id) * 18, y: g() };
 }
 const N = Number.isFinite;
 export const sana = m => N(m.T0) && Array.isArray(m.vi) && m.vi.length === 5 && m.vi.every(N) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.n, b.pts, b.listo, b.o].every(N) && Array.isArray(b.h) && b.h.length <= 5 && b.h.every(h => Array.isArray(h) && h.length === 3 && h.every(N)); });

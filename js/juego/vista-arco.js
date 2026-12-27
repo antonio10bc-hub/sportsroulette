@@ -1,7 +1,7 @@
 // TIRO CON ARCO en pantalla: mantienes el dedo, la cámara se acerca, apuntas arrastrando y al soltar sale la flecha. El viento la desvía.
 import * as THREE from 'three';
 import { boxGeo, solid, sombra, muneco } from './voxel.js';
-import { ARRIBA, viento as cartel, libre, fila } from './comun.js';
+import { ARRIBA, viento as cartel, libre, espesor, fila } from './comun.js';
 import { createBrisa } from './brisa.js';
 import { diana, valor, viento, VUELO, RAD, FLECHAS } from './deportes/arco.js';
 const ZT = 8, ZD = -9, Y = 2.1, AROS = [0xffffff, 0xffffff, 0x2a2a3a, 0x2a2a3a, 0x3f8fe0, 0x3f8fe0, 0xf0503c, 0xf0503c, 0xffcf6e, 0xffcf6e];
@@ -10,7 +10,8 @@ export function vistaArco({ mundo, ids, yo, jug, A, pop, buzz, act }) {
   const L = [], s = .16; for (let x = -RAD; x <= RAD + .01; x += s) for (let y = -RAD; y <= RAD + .01; y += s) { const r = Math.hypot(x, y); if (r > RAD) continue; L.push([s, s, .24, AROS[Math.min(9, Math.floor((1 - r / RAD) * 10))], x, y, 0]); }
   const disco = new THREE.Group(); disco.add(solid(L)); disco.position.set(0, Y, ZD); const patas = solid([[.18, 2.9, .18, 0x8a5a36, -.9, .75, -.3], [.18, 2.9, .18, 0x8a5a36, .9, .75, -.3], [2.4, .16, .16, 0x7a4a2a, 0, .5, -.3]]); patas.position.z = ZD; G.add(disco, patas); const sd = sombra(1.3); sd.position.set(0, .03, ZD); G.add(sd);
   const brisa = createBrisa({ cam: mundo.cam, ancho: 3.4, carriles: [[4.5, -7], [.75, -5], [3.9, -10.5], [4.9, -4.5], [1.3, -10.5], [.6, -7.5], [4.2, -5.5]] }); G.add(brisa.m);   // por encima y por debajo de la diana, o por detrás: nunca la tapan
-  const mira = libre(boxGeo([[.5, .07, .02, 0xffffff, -.62, 0, 0], [.5, .07, .02, 0xffffff, .62, 0, 0], [.07, .5, .02, 0xffffff, 0, .62, 0], [.07, .5, .02, 0xffffff, 0, -.62, 0], [.1, .1, .02, 0xffffff, 0, 0, 0]])); G.add(mira);
+  const mira = libre(boxGeo([[.5, .07, .02, 0xffffff, -.62, 0, 0], [.5, .07, .02, 0xffffff, .62, 0, 0], [.07, .5, .02, 0xffffff, 0, .62, 0], [.07, .5, .02, 0xffffff, 0, -.62, 0], [.1, .1, .02, 0xffffff, 0, 0, 0]]), { depthTest: true, depthFunc: THREE.AlwaysDepth });   // apunta su profundidad, para que la niebla no la tape
+  const ojo = new THREE.Vector3(); G.add(mira);
   ids.forEach((id, i) => { const u = muneco(id, jug(id).color).arco(), x = fila(ids, i, 2.3); u.G.position.set(x, 0, ZT); u.G.rotation.y = Math.PI; G.add(u.G); C[id] = { u, x, n: 0, pts: 0, F: [] }; });
   const geo = c => boxGeo([[.05, .05, 1, 0xe9d2a8, 0, 0, .5], [.1, .1, .12, 0x8a94a6, 0, 0, .02], [.22, .04, .26, c, 0, 0, .95], [.04, .22, .26, c, 0, 0, .95]]);
   function sale(id, x, y, t0) { const c = C[id], q = solid(geo(parseInt(jug(id).color.slice(1), 16))); G.add(q); c.F.push({ q, x: x / 100, y: y / 100, t0, dx: diana(m, t0 + VUELO), ya: false }); c.u.haz('dispara'); if (id === sigo) A.flecha(); }
@@ -39,7 +40,8 @@ export function vistaArco({ mundo, ids, yo, jug, A, pop, buzz, act }) {
     frame(dt, ahora) {
       T = ahora; if (m?.b[yo]) sigo = m.b[yo].ya && !m.fin && C[yo].F.every(f => f.ya && T > f.t0 + VUELO + 1) ? ids.find(i => m.b[i] && !m.b[i].ya) || yo : yo; tiembla = Math.max(0, tiembla - dt * 3); const dx = m ? diana(m, T) : 0; disco.position.x = patas.position.x = sd.position.x = dx; disco.rotation.x = Math.sin(tiembla * 22) * tiembla * .09;
       for (const id of ids) { const c = C[id]; c.u.frame(dt); for (const f of c.F) { if (f.ya) continue; const k = (T - f.t0) / VUELO; if (k >= 1) { f.q.position.set(f.dx + f.x, Math.max(.05, Y + f.y), ZD + (Math.hypot(f.x, f.y) > RAD ? -1.4 : 0)); f.q.rotation.set(0, 0, 0); clava(id, f); continue; } const X = c.x + .3, z0 = ZT - 1, u = Math.max(0, k); f.q.position.set(X + (f.dx + f.x - X) * u, 1.5 + (Y + f.y - 1.5) * u + 1.5 * u * (1 - u), z0 + (ZD - z0) * u); f.q.rotation.x = (1 - 2 * u) * .16; f.q.rotation.y = -Math.atan2(f.dx + f.x - X, z0 - ZD); } }
-      if (ap) { const t = T - ap.t0, [x, y] = punta(); mira.visible = true; mira.position.set(x, y, ZD + .4); const e = Math.max(.75, 1.9 - t * 2.4); mira.scale.setScalar(e); mira.material.color.setHex(t < .35 ? 0xffffff : t > 3 ? 0xff6b57 : 0x6dff6a); C[yo].u.gesto = 'tensa'; if (t > 6 || T > m.lim + .2) suelta(); }
+      if (ap) { const t = T - ap.t0, [x, y] = punta(); mira.visible = true; const cerca = m.nie ? .3 : 1; mira.position.set(x, y, ZD + .4); if (m.nie) mira.position.lerpVectors(ojo.copy(mundo.cam.position), mira.position, cerca); const e = Math.max(.75, 1.9 - t * 2.4) * cerca; mira.scale.setScalar(e); mira.material.color.setHex(t < .35 ? 0xffffff : t > 3 ? 0xff6b57 : 0x6dff6a); C[yo].u.gesto = 'tensa'; if (t > 6 || T > m.lim + .2) suelta(); }
+      if (m?.nie) { const f = C[sigo].F.at(-1); mundo.bruma(m.fin || f && T - f.t0 < VUELO + 1 ? .15 : espesor(T - m.T0), dx, Y, ZD); }   // con la flecha en el aire, despeja
       if (m?.b[sigo]) mundo.sopla = viento(m, sigo); brisa.frame(dt, m && !m.fin && m.b[sigo] ? viento(m, sigo) : 0);
     },
     final(gan) { mira.visible = false; ap = null; for (const id of ids) C[id].u.haz(gan.includes(id) ? 'gana' : 'pierde'); mundo.animo = 1; },

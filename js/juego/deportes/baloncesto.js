@@ -1,6 +1,6 @@
 // BALONCESTO, sin pantalla. Triples sin parar: cada tiro lleva dirección (x) y fuerza (v, 50 es la buena) y de ahí sale si entra.
 export const VUELO = .95, PAUSA = .85, DOBLE = 10, ORO = 8;
-export const aro = (m, T) => { const s = T - m.T0 - 14; return s <= 0 ? 0 : Math.min(1.7, s * .2) * Math.sin(s * .9); };   // el aro se pone a andar
+export const aro = (m, T) => { if (m.mov) { const q = Math.max(0, T - m.T0); return Math.min(1.8, q * 1.2) * Math.sin(q * 1.5); } const s = T - m.T0 - 14; return s <= 0 ? 0 : Math.min(1.7, s * .2) * Math.sin(s * .9); };   // el aro se pone a andar. mov: canasta móvil, no para desde el principio y va más rápida
 // r: 4 limpia · 3 toca el aro y entra · 2 entra tras el tablero · 1 toca el aro y sale · 0 ni toca · -1 rebota en el tablero y sale. El tablero está detrás del aro: lo que va largo SIEMPRE da en él
 export const TABLA = .4, ANCHO = 1.45;
 export function tiro(m, a, T) { const x = a.x * .025 - aro(m, T + VUELO), z = (a.v - 50) * .022, d = Math.sqrt(x * x + z * z), da = z > TABLA && Math.abs(x) < ANCHO; return { x, z, r: d < .2 ? 4 : d < .42 ? 3 : z > 0 && z < .85 && Math.abs(x) < .3 ? 2 : da ? -1 : d < .85 ? 1 : 0 }; }
