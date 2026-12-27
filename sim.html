@@ -27,7 +27,7 @@ import { createPilot } from './js/juego/piloto.js';
 import { MAX, MIN } from './js/rules.js';
 // Varios móviles en una misma ventana, cada uno con su partida de verdad y todos en la misma sala. El primero es tuyo y los demás los juega un bot (js/juego/piloto.js). sim.html?n=4. Con &net=mqtt usa los servidores reales.
 const $ = i => document.getElementById(i), q = new URLSearchParams(location.search), net = q.get('net') === 'mqtt' ? 'mqtt' : 'local', W = 390, H = 844;
-const NAMES = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fran', 'Gema', 'Hugo', 'Iris', 'Juan'], TOP = Math.min(10, MAX), LOW = Math.max(2, MIN), code = Array.from({ length: 5 }, () => 'ABCDEFGHJK'[Math.random() * 10 | 0]).join(''), ms = [];
+const NAMES = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fran', 'Gema', 'Hugo', 'Iris', 'Juan', 'Kira', 'Leo', 'Mar', 'Nico', 'Olga', 'Pau', 'Rita', 'Saúl', 'Teo', 'Vera'], TOP = Math.min(20, MAX), LOW = Math.max(2, MIN), code = Array.from({ length: 5 }, () => 'ABCDEFGHJK'[Math.random() * 10 | 0]).join(''), ms = [];
 const game = i => ms[i]?.f.contentWindow?.juego, room = () => game(0)?.S.room; let want = Math.max(LOW, Math.min(TOP, +q.get('n') || 4)), last = 0;
 function add() {
   const i = ms.length, [d, p, dot] = ['m', 'p', 'tap'].map(c => { const e = document.createElement('div'); e.className = c; return e; }), f = document.createElement('iframe'), who = document.createElement('button'), m = { d, p, f, dot, who, bot: i > 0 || q.has('bots'), pilot: null }; who.className = 'who'; who.onclick = () => drive(m, !m.bot); f.title = 'Móvil de ' + NAMES[i]; f.allow = 'autoplay';

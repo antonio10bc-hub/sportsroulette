@@ -1,6 +1,6 @@
 # Sports Roulette
 
-Un deporte, un rival, un minuto. De 2 a 10 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.vercel.app/): comparte sala, estilo y sonidos con los demás.
+Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.vercel.app/): comparte sala, estilo y sonidos con los demás.
 
 ## Probar
 - `npm run dev` y abre `http://localhost:8137`. En `sim.html` hay varios móviles en la misma sala sin internet (`?n=6`, `&bots`, `&net=mqtt` para los servidores de verdad).

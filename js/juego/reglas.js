@@ -17,8 +17,8 @@ const sorpresa = (d, rnd, fijo) => { if (!fijo && rnd() >= TOCA) return ''; cons
 function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie' }[P.s]; if (k) m[k] = 1; return m; }
 // PREMIO de un partido: [quien gana, el segundo]. La última ronda vale el doble, para que se pueda remontar
 export const premio = (g, rondas, P) => { const k = (P.s === 'doble' ? 2 : 1) * (g.n === rondas ? 2 : 1); return esEspecial(P.d) ? [2 * k, k] : [k, 0]; };
-export const MIN = 2, MAX = 10, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
-export const BOTS = ['Croqueta', 'Aceituna', 'Boquerón', 'Migas', 'Torrija', 'Churro', 'Pepinillo', 'Mojama', 'Regañá'];
+export const MIN = 2, MAX = 20, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
+export const BOTS = ['Croqueta', 'Aceituna', 'Boquerón', 'Migas', 'Torrija', 'Churro', 'Pepinillo', 'Mojama', 'Regañá', 'Gazpacho', 'Morcilla', 'Lenteja', 'Turrón', 'Chorizo', 'Alubia', 'Rosquilla', 'Picatoste', 'Flamenquín', 'Ensaimada', 'Cecina'];
 export const OPCIONES = [
   { k: 'rondas', t: 'Rondas', valores: [5, 7], valor: 7, otro: { min: 3, max: 20, u: 'rondas' } },
   { k: 'duracion', t: 'Segundos por ronda', valores: [40, 60], valor: 40, txt: v => v === 60 ? '1 min' : `${v} s`, otro: { min: 20, max: 180, u: 'segundos' } },

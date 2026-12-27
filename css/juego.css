@@ -73,3 +73,5 @@
 .sr-listo.eli{grid-template-columns:1fr 1fr;align-items:end}.sr-listo.eli small{grid-column:1/-1}.sr-listo.eli .btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:5px 8px;font-size:17px;line-height:1.05}.sr-listo.eli .ico{width:30px;height:30px;flex:none}@media(max-height:480px){.sr-listo.eli .btn{font-size:14px}.sr-listo.eli .ico{width:24px;height:24px}}
 .sr-vida{position:absolute;left:14px;bottom:calc(150px + var(--b));width:44px;height:40px}.sr-vida svg{width:100%;height:100%;filter:drop-shadow(2px 3px 0 rgba(40,25,15,.4))}.sr-vida .c{fill:#ff5d6e}.sr-vida.no .c{fill:#8d8793}@media(max-height:480px){.sr-vida{bottom:70px;width:34px;height:31px}}
 .sr-rival small{text-align:center}
+/* hasta 20: la tabla, algo más baja */
+.sr-tabla ol:has(li:nth-child(15)){gap:4px}.sr-tabla ol:has(li:nth-child(15)) li{height:29px;font-size:14px}
