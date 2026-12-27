@@ -62,7 +62,7 @@ function cierra(room, T) {
 export function ultimo(room) { const L = room.players.filter(p => p.on || p.bot), min = Math.min(...L.map(p => p.score)), U = L.filter(p => p.score === min); if (U.length === L.length) return null; return { id: U.reduce((a, p) => ficha(room.g, p.id).gana < ficha(room.g, a.id).gana ? p : a).id, d: '' }; }
 function suma1(room, id, n) { const p = room.players.find(q => q.id === id); if (p) { p.score += n; room.g.sube[id] = (room.g.sube[id] || 0) + n; } }
 // APUESTAS: quien ya ha acabado (o acaba de llegar) dice quién gana otro partido. Dos aciertos, un punto. Se cierran antes del final, para que no sea ir a lo seguro
-export const PAR = 2, CIERRA = 8;
+export const PAR = 2, CIERRA = 3;
 const abierta = (P, T) => { const m = P.m; if (!m || m.fin || m.oro || esEspecial(P.d)) return false; if (P.d === 'golf') return m.k < 2; return T < m.lim - CIERRA && (P.d !== 'bolos' && P.d !== 'arco' || P.j.some(id => P.d === 'bolos' ? m.b[id].f < 2 : m.b[id].n < 3)); };
 export const apostables = (g, id, T) => { if (g.fase !== 'partido' || g.ap[id]) return []; const mio = partidoDe(g, id); return mio && !mio.m?.fin ? [] : g.P.filter(P => P !== mio && abierta(P, T)); };
 export const acierta = (g, id) => !!g.ap[id] && g.P.some(P => P.m?.gan.includes(g.ap[id]));

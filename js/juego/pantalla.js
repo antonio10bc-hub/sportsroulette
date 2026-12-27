@@ -50,8 +50,8 @@ export function createGame({ box: raiz, act, me, A, pop, buzz, S, otroDep }) {
   // APOSTAR: mientras miras a otros, eliges quién crees que gana
   let firmaA = '';
   function apuesta(T) {
-    let e = $$('.sr-apu'); const g = r.g, mia = g.ap[me()], abre = !mio && !!P && apostables(g, me(), T).includes(P), ve = !mio && !!P && !P.m?.fin && (abre || mia && P.j.includes(mia)), k = ve ? `${abre}${mia}${P.j}` : ''; if (k === firmaA && !!e === ve) return; firmaA = k; if (!ve) return e?.remove();
-    if (!e) { e = document.createElement('div'); e.className = 'sr-apu'; box.append(e); } e.innerHTML = abre ? `<b>¿Quién gana?</b><div>${P.j.map(id => `<button data-ap="${esc(id)}" style="--c:${jug(id).color}">${esc(jug(id).name)}</button>`).join('')}</div><small>Dos aciertos suman un punto</small>` : `<b>Apuestas por ${esc(jug(mia).name)}</b>`;
+    let e = $$('.sr-apu'); const g = r.g, mia = g.ap[me()], abre = !mio && !!P && apostables(g, me(), T).includes(P), tarde = !abre && !mia && !mio && !!P?.m && !esEspecial(P.d), ve = !mio && !!P && !P.m?.fin && (abre || tarde || mia && P.j.includes(mia)), k = ve ? `${abre}${tarde}${mia}${P.j}` : ''; if (k === firmaA && !!e === ve) return; firmaA = k; if (!ve) return e?.remove();
+    if (!e) { e = document.createElement('div'); e.className = 'sr-apu'; box.append(e); } e.innerHTML = abre ? `<b>¿Quién gana?</b><div>${P.j.map(id => `<button data-ap="${esc(id)}" style="--c:${jug(id).color}">${esc(jug(id).name)}</button>`).join('')}</div><small>Dos aciertos suman un punto</small>` : `<b>${mia ? `Apuestas por ${esc(jug(mia).name)}` : 'Apuestas cerradas'}</b>`;
   }
   raiz.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !r?.g) return; A.option(); buzz(20); act({ ap: b.dataset.ap, n: r.g.n }); });
   const quien = () => esp() ? 'Entras en la próxima ronda' : lista(P.j.map(jug)).replace(/, | y /g, ' contra ');
