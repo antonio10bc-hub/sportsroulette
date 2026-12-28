@@ -88,3 +88,5 @@ quien-es{white-space:nowrap}cara-yo{display:inline-block;flex:none;width:1.6em;h
 .sr-rival b cara-yo,.sr-apu button cara-yo{width:1.45em;height:1.45em;margin:-.35em .2em -.3em 0;vertical-align:-.3em}
 @media(max-height:480px){.sr-tabla.con ol:has(li:nth-child(15)){row-gap:2px}.sr-tabla.con ol:has(li:nth-child(15)) li{height:22px;font-size:13px}.sr-tabla ol:has(li:nth-child(15)) .tic{width:16px;height:15px;padding:3px;top:-3px;right:-4px}}
 .sr-apu button:first-child:nth-last-child(3),.sr-apu button:first-child:nth-last-child(3)~button{font-size:15px;padding:6px 3px}
+/* tu tarjeta, igual en todas las listas de nombres: borde oscuro por fuera y blanco por dentro, que se ve sobre cualquier color */
+.player-row.yo,.sr-gente .me,.sr-duelo.todos .me,.sr-marc .me,.sr-tabla .me,.fila.yo,#g-list .me{outline:3px solid #2a1c12;outline-offset:0;box-shadow:inset 0 0 0 3px #fff}
