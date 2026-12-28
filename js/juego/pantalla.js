@@ -1,7 +1,7 @@
 // DIRECTOR de la partida: lleva a cada móvil por ruleta → duelo → partido → resultado, a la misma hora en todos.
 import { mundo, ruleta } from './fondo.js';
 import { TRANSICION } from './mundo.js';
-import { DUR, REPASO, PLANTON, PAR, premio, apostables, acierta, conMini, espera, faltan, esEspecial, ESPECIALES } from './reglas.js';
+import { DUR, REPASO, PLANTON, premio, apostables, acierta, conMini, espera, faltan, esEspecial, ESPECIALES } from './reglas.js';
 import { vistaBolos } from './vista-bolos.js';
 import { vistaTenis, vistaPadel } from './vista-tenis.js';
 import { vistaArco } from './vista-arco.js';
@@ -59,7 +59,7 @@ export function createGame({ box: raiz, act, me, A, pop, buzz, S, otroDep }) {
   let firmaA = '';
   function apuesta(T) {
     let e = $$('.sr-apu'); const g = r.g, mia = g.ap[me()], abre = !mio && !!P && apostables(g, me(), T).includes(P), tarde = !abre && !mia && !mio && !!P?.m && !esEspecial(P.d), ve = !mio && !!P && !P.m?.fin && (abre || tarde || mia && P.j.includes(mia)), k = ve ? `${abre}${tarde}${mia}${P.j}` : ''; if (k === firmaA && !!e === ve) return; firmaA = k; if (!ve) return e?.remove();
-    if (!e) { e = document.createElement('div'); e.className = 'sr-apu'; box.append(e); } e.innerHTML = abre ? `<b>¿Quién gana?</b><div>${P.j.map(id => `<button data-ap="${esc(id)}" style="--c:${jug(id).color}">${conCab(jug(id))}</button>`).join('')}</div><small>Dos aciertos suman un punto</small>` : `<b>${mia ? `Apuestas por ${conCab(jug(mia))}` : 'Apuestas cerradas'}</b>`;
+    if (!e) { e = document.createElement('div'); e.className = 'sr-apu'; box.append(e); } e.innerHTML = abre ? `<b>¿Quién gana?</b><div>${P.j.map(id => `<button data-ap="${esc(id)}" style="--c:${jug(id).color}">${conCab(jug(id))}</button>`).join('')}</div><small>Si aciertas, +1 punto</small>` : `<b>${mia ? `Apuestas por ${conCab(jug(mia))}` : 'Apuestas cerradas'}</b>`;
   }
   raiz.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !r?.g) return; A.option(); buzz(20); act({ ap: b.dataset.ap, n: r.g.n }); });
   const quien = () => esp() ? 'Entras en la próxima ronda' : lista(P.j.map(jug)).replace(/, | y /g, ' contra ');
@@ -83,7 +83,7 @@ export function createGame({ box: raiz, act, me, A, pop, buzz, S, otroDep }) {
     // el título habla siempre de tu partido; debajo, como mucho una línea: la apuesta o, si no, quién ha ganado
     const ganan = (G, que) => !G.length ? '' : `${lista(G.map(jug))} ${G.length > 1 ? 'empatan' : 'gana'}${que}`, otro = !!M && M.j.join() !== P?.j.join();
     const t = !M ? !P ? '' : gan.length > 1 ? 'Empate' : `Gana ${marca(jug(gan[0]))}` : yo ? mg.length > 1 ? '¡Empate!' : '¡Ganas!' : M.m?.seg?.includes(me()) ? '¡Segundo!' : 'Has perdido';
-    const sub = g.ap[me()] ? !acierta(g, me()) ? 'Apuesta fallada' : g.st[me()].aciertos % PAR ? 'Apuesta acertada: +0 puntos' : 'Apuesta acertada: +1 punto' : !M ? '' : !yo ? ganan(mg, otro ? ' tu partido' : '') : otro ? ganan(gan, ' el otro partido') : '';
+    const sub = g.ap[me()] ? !acierta(g, me()) ? 'Apuesta fallada' : 'Apuesta acertada: +1 punto' : !M ? '' : !yo ? ganan(mg, otro ? ' tu partido' : '') : otro ? ganan(gan, ' el otro partido') : '';
     vista?.final(gan); if (mio && !tarde) { yo ? A.pleno() : n ? A.great() : A.bad(); buzz(yo ? [60, 40, 60, 40, 160] : 60); }
     box.innerHTML = `<div class="sr-fin ${n ? 'si' : ''}"><b>${rico(t)}</b>${sub ? `<small>${rico(sub)}</small>` : ''}</div>`; repaso = createRepaso({ box, jug: r.players, sube: g.sube, yo: me(), titulo: g.pr ? 'Práctica' : ult ? 'Última ronda' : `Ronda ${g.n} de ${r.opts.rondas}`, A, buzz, quieto: quieto || tarde }); if (!ult) { const b = document.createElement('div'); b.className = 'sr-listo'; b.hidden = true; box.append(b); $$('.sr-tabla').classList.add('con'); }
     if (yo && vista) { const c = vista.C[me()]?.u.G.position; if (c) mundo.chispas(c.x, 2.6, c.z, 90, 7, [0xffcf6e, 0xff6b57, 0x4fc3e8, 0x7cc56c, 0xffffff], .2, true); }

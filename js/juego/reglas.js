@@ -55,14 +55,14 @@ const apuntar = g => (id, k, n, max) => { const s = ficha(g, id); s[k] = max ? M
 function cierra(room, T) {
   const g = room.g; g.fase = 'resultado'; g.ini = T; g.ok = []; room.left = 0;
   for (const P of g.P) { const m = P.m; if (!m.fin) DEPORTES[P.d].corta ? DEPORTES[P.d].corta(m) : Object.assign(m, { fin: true, gan: [...m.j] }); for (const id of P.j) { const s = ficha(g, id), w = m.gan.includes(id), [a, b] = premio(g, room.opts.rondas, P), n = w ? a : m.seg?.includes(id) ? b : 0; s[w ? 'gana' : 'pierde']++; if (n) suma1(room, id, n); } }
-  for (const id in g.ap) if (acierta(g, id) && ++ficha(g, id).aciertos % PAR === 0) suma1(room, id, 1);
+  for (const id in g.ap) if (acierta(g, id)) { ficha(g, id).aciertos++; suma1(room, id, 1); }
   if (!g.pr && g.n === room.opts.rondas - 1) g.eli = ultimo(room);
 }
 // EL ÚLTIMO ELIGE: antes de la final, quien va último escoge cuál de las especiales se juega. Si empatan, quien menos partidos ha ganado; si van todos igual, nadie
 export function ultimo(room) { const L = room.players.filter(p => p.on || p.bot), min = Math.min(...L.map(p => p.score)), U = L.filter(p => p.score === min); if (U.length === L.length) return null; return { id: U.reduce((a, p) => ficha(room.g, p.id).gana < ficha(room.g, a.id).gana ? p : a).id, d: '' }; }
 function suma1(room, id, n) { const p = room.players.find(q => q.id === id); if (p) { p.score += n; room.g.sube[id] = (room.g.sube[id] || 0) + n; } }
-// APUESTAS: quien ya ha acabado (o acaba de llegar) dice quién gana otro partido. Dos aciertos, un punto. Se cierran antes del final, para que no sea ir a lo seguro
-export const PAR = 2, CIERRA = 3;
+// APUESTAS: quien ya ha acabado (o acaba de llegar) dice quién gana otro partido. Cada acierto, un punto. Se cierran antes del final, para que no sea ir a lo seguro
+export const CIERRA = 3;
 const abierta = (P, T) => { const m = P.m; if (!m || m.fin || m.oro || esEspecial(P.d)) return false; if (P.d === 'golf') return m.k < 2; return T < m.lim - CIERRA && (P.d !== 'bolos' && P.d !== 'arco' || P.j.some(id => P.d === 'bolos' ? m.b[id].f < 2 : m.b[id].n < 3)); };
 export const apostables = (g, id, T) => { if (g.fase !== 'partido' || g.ap[id]) return []; const mio = partidoDe(g, id); return mio && !mio.m?.fin ? [] : g.P.filter(P => P !== mio && abierta(P, T)); };
 export const acierta = (g, id) => !!g.ap[id] && g.P.some(P => P.m?.gan.includes(g.ap[id]));
