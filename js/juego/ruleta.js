@@ -22,15 +22,15 @@ export function createRuleta() {
 // letras de cuadros con su borde oscuro, para que se lean sobre cualquier color
 const LETRA = { E: ['www', 'w..', 'ww.', 'w..', 'www'], S: ['www', 'w..', 'www', '..w', 'www'], P: ['www', 'w.w', 'www', 'w..', 'w..'], N: ['w..w', 'ww.w', 'w.ww', 'w..w', 'w..w'], O: ['www', 'w.w', 'w.w', 'w.w', 'www'], R: ['www', 'w.w', 'ww.', 'w.w', 'w.w'], M: ['w...w', 'ww.ww', 'w.w.w', 'w...w', 'w...w'], A: ['www', 'w.w', 'www', 'w.w', 'w.w'], L: ['w..', 'w..', 'w..', 'w..', 'www'], C: ['www', 'w..', 'w..', 'w..', 'www'], B: ['ww.', 'w.w', 'ww.', 'w.w', 'www'], I: ['w', 'w', 'w', 'w', 'w'] };
 const borde = F => { const w = F[0].length + 2, G = ['.'.repeat(w), ...F.map(f => `.${f}.`), '.'.repeat(w)]; return G.map((f, y) => [...f].map((c, x) => c !== '.' ? c : [-1, 0, 1].some(a => [-1, 0, 1].some(b => (G[y + a]?.[x + b] ?? '.') !== '.')) ? 'n' : '.').join('')); };
-const rotulo = t => borde([0, 1, 2, 3, 4].map(y => [...t].map(c => LETRA[c][y]).join('.'))), RAYO = borde(['...yyy', '..yyy.', '.yyy..', 'yyyyy.', '..yyy.', '..yy..', '.yy...', '.y....']);
+const rotulo = t => borde([0, 1, 2, 3, 4].map(y => [...t].map(c => LETRA[c][y]).join('.')));
 // LA PEQUEÑA, de dos gajos: partida normal o cambio especial. Sale delante de la grande cuando esta ya ha parado
 function createMini() {
   const G = new THREE.Group(), disco = new THREE.Group(), L = [], s = .17, R = 1.75; G.visible = false; G.add(disco);
-  for (let x = -R - s * 2; x <= R + s * 2; x += s) for (let y = -R - s * 2; y <= R + s * 2; y += s) { const r = Math.hypot(x, y); if (r > R + .24) continue; L.push([s, s, r > R ? .46 : .32, r > R || Math.abs(y) < s * .6 ? 0xfff6e4 : y > 0 ? 0x4f9fe8 : 0x2f8f86, x, y, 0]); }
+  for (let x = -R - s * 2; x <= R + s * 2; x += s) for (let y = -R - s * 2; y <= R + s * 2; y += s) { const r = Math.hypot(x, y); if (r > R + .24) continue; L.push([s, s, r > R ? .46 : .32, r > R || Math.abs(y) < s * .6 ? 0xfff6e4 : y > 0 ? 0x4f9fe8 : Math.floor(Math.atan2(y, x) / Math.PI * 11) % 2 ? 0xd6337c : 0xf0559b, x, y, 0]); }
   for (let i = 0; i < 12; i++) { const a = (i + .5) * Math.PI / 6; L.push([.16, .16, .16, i % 2 ? 0xffcf6e : 0xf0503c, Math.sin(a) * (R + .12), Math.cos(a) * (R + .12), .28]); } L.push([.34, .34, .24, 0x2a1c12, 0, 0, .2], [.17, .17, .24, 0xffcf6e, 0, 0, .3]); disco.add(solid(L));
-  // cada gajo lleva su palabra, y el de los cambios, además, un rayo
-  const pon = (F, y, p, giro) => { const w = F[0].length, V = []; F.forEach((f, j) => [...f].forEach((c, x) => { if (c !== '.') V.push([p, p, .1, c === 'n' ? 0x2a1c12 : c === 'y' ? 0xffcf6e : 0xffffff, (x - (w - 1) / 2) * p, ((F.length - 1) / 2 - j) * p, 0]); })); const m = solid(V); m.position.set(0, giro ? -y : y, .22); m.rotation.z = giro; disco.add(m); };
-  pon(rotulo('NORMAL'), .72, .098, 0); pon(rotulo('ESPECIAL'), .52, .09, Math.PI); pon(RAYO, 1.16, .062, Math.PI);
+  // cada gajo lleva su palabra; el de los cambios va en rosa a franjas, como un sol, para que se vea especial
+  const pon = (F, y, p, giro) => { const w = F[0].length, V = []; F.forEach((f, j) => [...f].forEach((c, x) => { if (c !== '.') V.push([p, p, .1, c === 'n' ? 0x2a1c12 : 0xffffff, (x - (w - 1) / 2) * p, ((F.length - 1) / 2 - j) * p, 0]); })); const m = solid(V); m.position.set(0, giro ? -y : y, .22); m.rotation.z = giro; disco.add(m); };
+  pon(rotulo('NORMAL'), .72, .098, 0); pon(rotulo('ESPECIAL'), .72, .09, Math.PI);
   const flecha = solid([[.5, .18, .22, 0xf0503c, 0, .14, 0], [.34, .16, .22, 0xf0503c, 0, -.02, 0], [.17, .17, .22, 0xf0503c, 0, -.18, 0]]); flecha.position.set(0, R + .42, .3); G.add(flecha);
   let paso = 0;
   return { G, lado: 0,   // lado: qué gajo hay bajo la flecha (1, cambio). k: de 0 a 1 en el giro. Devuelve true en cada clavija
