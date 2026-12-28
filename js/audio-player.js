@@ -6,7 +6,7 @@ const MUSIC_LEVEL = 0.62;
 const MASTER_LEVEL = 0.8; // deja aire: el compresor sube el volumen por su cuenta
 const OPEN_HZ = 18000;
 const MUFFLED_HZ = 950;
-const KEEP_DECODED = 2; // pistas descodificadas a la vez: cada una ocupa unos 13 MB de memoria
+const KEEP_DECODED = globalThis.navigator?.deviceMemory <= 2 ? 1 : 2; // pistas descodificadas a la vez: cada una ocupa unos 13 MB de memoria
 
 export class AudioPlayer {
   // base: carpeta de los archivos. keys: donde se guardan los ajustes { sfx, music }

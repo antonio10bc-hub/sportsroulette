@@ -3,11 +3,18 @@ import * as THREE from 'three';
 import { PIELES, aspecto } from './aspecto.js';
 import { pelo, gorro } from './gorros.js';
 const BX = new THREE.BoxGeometry(1, 1, 1), BP = BX.attributes.position, BN = BX.attributes.normal, BI = BX.index.array, EJES = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
+const CARAS6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], cm = v => Math.round(v * 1000);
+// caras pegadas a otra igual: no se ven nunca, así que no se dibujan. En una ruleta de cuadros son dos de cada tres
+function tapadas(L) {
+  const V = new Map(), T = new Set(); if (L.length < 2) return T;
+  L.forEach(([w, h, d, , x, y, z, ry = 0], k) => { if (ry) return; CARAS6.forEach(([a, b, c], f) => { const q = f >> 1, m = [w, h, d], K = `${q},${cm(x + a * w / 2)},${cm(y + b * h / 2)},${cm(z + c * d / 2)},${cm(m[(q + 1) % 3])},${cm(m[(q + 2) % 3])}`, o = V.get(K); if (o === undefined) V.set(K, k * 6 + f); else if ((o % 6 ^ f) === 1) { T.add(o); T.add(k * 6 + f); } }); });
+  return T;
+}
 export function boxGeo(L) {
-  const p = [], n = [], c = [], e = [], ix = [];   // e: dónde cae cada vértice en su cara y cuánto mide la cara, para pintar los cantos
+  const p = [], n = [], c = [], e = [], ix = [], T = tapadas(L); let nv = 0;   // e: dónde cae cada vértice en su cara y cuánto mide la cara, para pintar los cantos
   L.forEach(([w, h, d, col, x, y, z, ry = 0], k) => { const cs = Math.cos(ry), sn = Math.sin(ry);
-    for (let v = 0; v < 24; v++) { const m = [w, h, d], [, i, j] = EJES[v >> 3], P = [BP.getX(v), BP.getY(v), BP.getZ(v)]; e.push((P[i] + .5) * m[i], (P[j] + .5) * m[j], m[i], m[j]); const a = BP.getX(v) * w, b = BP.getZ(v) * d, nx = BN.getX(v), nz = BN.getZ(v); p.push(x + a * cs + b * sn, y + BP.getY(v) * h, z - a * sn + b * cs); n.push(nx * cs + nz * sn, BN.getY(v), nz * cs - nx * sn); c.push((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255); }
-    for (const i of BI) ix.push(k * 24 + i); });
+    for (let v = 0; v < 24; v++) { if (T.has(k * 6 + (v >> 2))) continue; const m = [w, h, d], [, i, j] = EJES[v >> 3], P = [BP.getX(v), BP.getY(v), BP.getZ(v)]; e.push((P[i] + .5) * m[i], (P[j] + .5) * m[j], m[i], m[j]); const a = BP.getX(v) * w, b = BP.getZ(v) * d, nx = BN.getX(v), nz = BN.getZ(v); p.push(x + a * cs + b * sn, y + BP.getY(v) * h, z - a * sn + b * cs); n.push(nx * cs + nz * sn, BN.getY(v), nz * cs - nx * sn); c.push((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255); }
+    for (let f = 0; f < 6; f++) if (!T.has(k * 6 + f)) { for (let i = 0; i < 6; i++) ix.push(BI[f * 6 + i] - f * 4 + nv); nv += 4; } });
   const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(e, 4)); g.setIndex(ix); return g;
 }
 export const toon = new THREE.MeshLambertMaterial({ vertexColors: true });

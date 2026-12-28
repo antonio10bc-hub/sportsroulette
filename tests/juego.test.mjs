@@ -85,3 +85,5 @@ test('cambios propios: bailones, fuego, Luna, diana voladora, aro loco y volcán
   // volcán: traga más que un hoyo normal, sin que sea un regalo
   for (const vol of [0, 1]) { const rnd = semilla(4); let h = 0, tm = 0; for (let i = 0; i < 200; i++) { const g = Object.assign(Go.nuevo(['a', 'b'], 0, 40, rnd), { vol }); for (let T = 1.5; T < 12 && !g.b.a.t; T += .1) { const x = Go.bot(g, 'a', T, rnd); if (x) Go.jugada(g, 'a', x, T, () => {}); } if (!g.b.a.d) h++; tm = Math.max(tm, g.b.a.fin - g.b.a.t.T); } console.log('  golf', vol ? 'volcán' : 'normal', 'hoyos en uno', h, 'de 200, vuelo máx', tm.toFixed(1)); if (vol) assert.ok(h > 20 && h < 150); assert.ok(tm < 7); }
 });
+
+test('three a medida: lleva todas las piezas que se usan', async () => { const { usadas, archivo } = await import('../tools/three.mjs'); const { readFileSync } = await import('node:fs'); const s = readFileSync(new URL('../' + archivo(), import.meta.url), 'utf8'), ex = s.slice(s.lastIndexOf('export{')); for (const k of usadas()) assert.match(ex, new RegExp(`\\b${k}\\b`), `falta ${k}: npm run three`); });

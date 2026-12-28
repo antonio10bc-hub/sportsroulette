@@ -17,21 +17,24 @@ button{font:inherit;color:inherit;border:0;border-radius:4px;height:38px;padding
 .m iframe{position:absolute;border:0;width:390px;height:844px;transform-origin:0 0;background:#f2703f}
 .who{display:block;margin:8px auto 0;height:28px;padding:0 12px;font-size:14px;white-space:nowrap}.who[aria-pressed=true]{background:#9fd38f}
 .tap{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.35);pointer-events:none;opacity:0;transform:scale(1.5);transition:opacity .35s,transform .35s}.tap.on{opacity:1;transform:scale(1);transition:none}
+#dbg{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 16px 10px}#dbg button{height:30px;padding:0 10px;font-size:13px;background:#e8f1ff}#dbg-i{margin-left:6px;color:#7d5f45}
 </style>
 </head>
 <body>
 <header><h1>Mesa de móviles</h1><div class="n"><button id="less" aria-label="Quitar un móvil">−</button><span id="num"></span><button id="more" aria-label="Añadir un móvil">+</button></div><button id="go" disabled>Empezar partida</button><button id="snd">Silenciar (M)</button><span id="st" aria-live="polite"></span></header>
+<div id="dbg"><b>Pruebas:</b><button id="d-ok" title="Todos confirman la ronda">Todos listos</button><button id="d-skip" title="Acaba ya la fase en la que estáis">Saltar fase</button><button id="d-esp" title="La próxima ronda será especial">Ronda especial</button><button id="d-last" title="La próxima ronda será la última">Última ronda</button><button id="d-end" title="Ir al final de la partida">Acabar partida</button><button id="d-lobby" title="Volver a la sala">A la sala</button><span id="dbg-i"></span></div>
 <main id="mesa"></main>
 <script type="module">
 import { createPilot } from './js/juego/piloto.js';
 import { MAX, MIN } from './js/rules.js';
+import { espera, tocaEspecial } from './js/juego/reglas.js';
 // Varios móviles en una misma ventana, cada uno con su partida de verdad y todos en la misma sala. El primero es tuyo y los demás los juega un bot (js/juego/piloto.js). sim.html?n=4. Con &net=mqtt usa los servidores reales.
 const $ = i => document.getElementById(i), q = new URLSearchParams(location.search), net = q.get('net') === 'mqtt' ? 'mqtt' : 'local', W = 390, H = 844;
 const NAMES = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fran', 'Gema', 'Hugo', 'Iris', 'Juan', 'Kira', 'Leo', 'Mar', 'Nico', 'Olga', 'Pau', 'Rita', 'Saúl', 'Teo', 'Vera'], TOP = Math.min(20, MAX), LOW = Math.max(2, MIN), code = Array.from({ length: 5 }, () => 'ABCDEFGHJK'[Math.random() * 10 | 0]).join(''), ms = [];
 const game = i => ms[i]?.f.contentWindow?.juego, room = () => game(0)?.S.room; let want = Math.max(LOW, Math.min(TOP, +q.get('n') || 4)), last = 0;
 function add() {
   const i = ms.length, [d, p, dot] = ['m', 'p', 'tap'].map(c => { const e = document.createElement('div'); e.className = c; return e; }), f = document.createElement('iframe'), who = document.createElement('button'), m = { d, p, f, dot, who, bot: i > 0 || q.has('bots'), pilot: null }; who.className = 'who'; who.onclick = () => drive(m, !m.bot); f.title = 'Móvil de ' + NAMES[i]; f.allow = 'autoplay';
-  f.src = `./?net=${net}&name=${NAMES[i]}` + (i ? `&auto=1&sala=${code}` : `&crear=${code}`); p.append(f, dot); d.append(p, who); $('mesa').append(d); ms.push(m); drive(m, m.bot); last = performance.now();
+  f.src = `./?net=${net}${q.has('lite') ? '&lite=1' : ''}&name=${NAMES[i]}` + (i ? `&auto=1&sala=${code}` : `&crear=${code}`); p.append(f, dot); d.append(p, who); $('mesa').append(d); ms.push(m); drive(m, m.bot); last = performance.now();
   f.onload = () => { m.pilot = createPilot(f.contentWindow, (x, y, hold) => touch(m, x, y, hold)); f.contentWindow.addEventListener('pointerdown', e => { if (e.isTrusted && m.bot) drive(m, false); ms.forEach((o, k) => game(k)?.A.hold(o !== m)); }, true); };   // si tocas un móvil pasa a ser tuyo, y suena solo ese
 }
 function drive(m, bot) { m.bot = bot; if (!bot) { m.dot.classList.remove('on'); } const n = NAMES[ms.indexOf(m)]; m.who.textContent = bot ? `${n}: bot` : `${n}: tú`; m.who.title = bot ? 'Pulsa para jugar tú' : 'Pulsa para que juegue un bot'; m.who.setAttribute('aria-pressed', !bot); }
@@ -46,8 +49,15 @@ function layout() {   // el reparto que deja los móviles más grandes
 function tick() {   // entran de uno en uno: el primero crea la sala y los demás esperan a que exista
   if (ms.length > want) { drop(); layout(); } else if (ms.length < want && (!ms.length || room() && performance.now() - last > 350)) { add(); layout(); }
   const r = room(), inn = r ? r.players.filter(p => p.on || p.bot).length : 0, on = game(0)?.A.on !== false; $('num').textContent = want + ' móviles'; $('less').disabled = want <= LOW; $('more').disabled = want >= TOP;
-  $('go').disabled = inn < want; $('go').textContent = !r || r.phase === 'lobby' ? 'Empezar partida' : 'Empezar de nuevo'; $('st').textContent = inn < want ? `Entrando… ${inn} de ${want}` : `Sala ${code}`; $('snd').textContent = on ? 'Silenciar (M)' : 'Activar sonido (M)';
+  $('go').disabled = inn < want; $('go').textContent = !r || r.phase === 'lobby' ? 'Empezar partida' : 'Empezar de nuevo'; $('st').textContent = inn < want ? `Entrando… ${inn} de ${want}` : `Sala ${code}`; $('snd').textContent = on ? 'Silenciar (M)' : 'Activar sonido (M)'; $('dbg-i').textContent = r?.g ? `Ronda ${r.g.n} de ${r.opts.rondas} · ${r.g.fase}` : '';
 }
+// PRUEBAS: tocan el reloj y las fases del anfitrión (el primer móvil); los demás se enteran por la red, como en una partida de verdad
+const todos = r => r.players.filter(p => p.on || p.bot).map(p => p.id), prueba = f => () => { const r = room(); if (r?.g && r.phase === 'play') f(r, r.g); tick(); };
+$('d-ok').onclick = prueba((r, g) => { if (espera(g)) g.ok = todos(r); });
+$('d-skip').onclick = prueba((r, g) => { if (espera(g)) g.ok = todos(r); g.ini -= 600; });
+$('d-esp').onclick = prueba((r, g) => { if (!espera(g)) return; let k = g.n + 1; while (k < r.opts.rondas && !tocaEspecial(k, r.opts.rondas)) k++; g.n = k - 1; g.ok = []; });
+$('d-last').onclick = prueba((r, g) => { if (espera(g)) { g.n = r.opts.rondas - 1; g.ok = []; } });
+$('d-end').onclick = () => game(0)?.act.finish(); $('d-lobby').onclick = () => game(0)?.act.lobby();
 const set = n => { want = Math.max(LOW, Math.min(TOP, n)); q.set('n', want); history.replaceState(null, '', '?' + q); tick(); layout(); };
 $('less').onclick = () => set(want - 1); $('more').onclick = () => set(want + 1); $('go').onclick = () => { game(0).act.start(); };
 const mute = () => { const w = ms[0]?.f.contentWindow; w?.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'm' })); tick(); };   // el resto se entera por el almacenamiento

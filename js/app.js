@@ -29,7 +29,7 @@ const sure = (b, f) => { const t = b.textContent; let q; b.onclick = () => { cle
 const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A.enter(); Room.act.lobby(); }, sal: () => quit(), sure, buzz, postal, say });
 
 // ---------- pantallas ----------
-let count = 0, optKey = '';
+let count = 0, optKey = '', boardKey = '';
 const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('opts').innerHTML = optKey = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
 function show(v) { view = v; body.dataset.v = v; body.classList.toggle('solo', S.solo); refresh(); despierta(); }
 // PANTALLA ENCENDIDA mientras estás en una sala. El sistema la suelta al salir de la página: al volver se pide otra vez
@@ -66,7 +66,7 @@ function render(r) {
     $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? R.MIN - seated.length > 1 ? `Faltan ${R.MIN - seated.length} jugadores` : 'Falta otro jugador' : '¡A jugar!';
     if (count && r.players.length !== count) r.players.length > count ? A.join(r.players.at(-1).bot) : A.leave(); if (r.players.length > count) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
   } else count = 0;
-  $('board').innerHTML = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join('');
+  const bo = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join(''); if (bo !== boardKey) $('board').innerHTML = boardKey = bo;
   drawGame(); if (r.phase === 'play' && r.g) juego.state(r);
   if (r.phase === 'end') fin.pie();
 }
@@ -147,7 +147,8 @@ function frame(dt) {
     const s = Math.ceil(r.left); if (s !== secs) { secs = s; const reloj = phase === 'play' && r.left > 0; $('time').textContent = reloj ? `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` : ''; $('time').classList.toggle('hurry', reloj && s <= 10); if (phase === 'count') { $('big').textContent = s > 3 || s < 1 ? '' : s; if (s <= 3 && s > 0) A.count(s); } else { $('big').textContent = ''; if (reloj && s <= 10) A.hurry(s); } }
     const [t, sub, cls = ''] = guia(r, Room.mine()); if (t + sub + cls !== hintKey) { hintKey = t + sub + cls; $('hint').textContent = t; $('hint').className = cls; $('sub').textContent = sub; }
   }
-  if (!editor.abierto || tam !== innerWidth + 'x' + innerHeight) { tam = innerWidth + 'x' + innerHeight; sc.frame(dt, T, view === 'play'); }   // con el editor abierto el fondo se queda quieto: la gráfica es para él
+  const li = sc.mundo.nivel > 1; if (li !== body.classList.contains('lite')) body.classList.toggle('lite', li);
+  if (view !== 'end' && !editor.abierto || tam !== innerWidth + 'x' + innerHeight) { tam = innerWidth + 'x' + innerHeight; sc.frame(dt, T, view === 'play'); }   // con el editor abierto, o tapado por el final, el fondo no se pinta
 }
 function loop(n) { requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n; if (dt > 0) frame(dt); }
 requestAnimationFrame(loop);

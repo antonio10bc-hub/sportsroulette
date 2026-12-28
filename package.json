@@ -1,1 +1,1 @@
-{"name":"sports-roulette","private":true,"type":"module","scripts":{"pretest":"node tools/version.mjs","test":"node --test tests/*.test.mjs","dev":"python3 -m http.server 8137","revisar":"node tools/revisar.mjs"}}
+{"name":"sports-roulette","private":true,"type":"module","scripts":{"pretest":"node tools/version.mjs","test":"node --test tests/*.test.mjs","dev":"python3 -m http.server 8137","revisar":"node tools/revisar.mjs","three":"node tools/three.mjs"}}

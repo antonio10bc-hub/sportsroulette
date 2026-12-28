@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { boxGeo, toon, cabeza } from './voxel.js';
 import { aspecto } from './aspecto.js';
 const L = 192, M = 7, TINTA = '#2a1c12', hechas = new Map(), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-let gl = null, hoja = null, fallos = 0, V = null; const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 20), lienzo = () => { const k = document.createElement('canvas'); k.width = k.height = L; return k; };
+let gl = null, hoja = null, fallos = 0, V = null, reposo = 0; const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 20), lienzo = () => { const k = document.createElement('canvas'); k.width = k.height = L; return k; };
 { const sun = new THREE.DirectionalLight(0xfff0cf, 1.3); sun.position.set(-3, 6, 6); scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xffe2c8, 2.65)); cam.position.set(0, 1.6, 8); cam.lookAt(0, .5, 0); cam.updateMatrixWorld(); }
 function dibuja(p, a) {
   if (gl?.getContext().isContextLost()) { gl.dispose(); gl = null; }   // el móvil la suelta a veces al cambiar de app
+  clearTimeout(reposo); reposo = setTimeout(() => { if (gl) { gl.dispose(); gl.forceContextLoss(); gl = null; } }, 2e4);   // cuando ya están todas, se devuelve la memoria
   if (!gl) { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true }); gl.setPixelRatio(1); gl.setSize(L, L, false); gl.outputColorSpace = THREE.LinearSRGBColorSpace; }
   const m = new THREE.Mesh(boxGeo(cabeza(parseInt(p.color.slice(1), 16), a)), toon), q = m.geometry.attributes.position, b = [9, 9, -9, -9]; m.rotation.y = .5; m.updateMatrixWorld(); V ||= new THREE.Vector3();
   for (let i = 0; i < q.count; i++) { V.fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld).applyMatrix4(cam.matrixWorldInverse); b[0] = Math.min(b[0], V.x); b[1] = Math.min(b[1], V.y); b[2] = Math.max(b[2], V.x); b[3] = Math.max(b[3], V.y); }

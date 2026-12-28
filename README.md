@@ -3,7 +3,7 @@
 Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.vercel.app/): comparte sala, estilo y sonidos con los demás.
 
 ## Probar
-- `npm run dev` y abre `http://localhost:8137`. En `sim.html` hay varios móviles en la misma sala sin internet (`?n=6`, `&bots`, `&net=mqtt` para los servidores de verdad).
+- `npm run dev` y abre `http://localhost:8137`. En `sim.html` hay varios móviles en la misma sala sin internet, con botones para saltar de fase, de ronda o al final (`?n=6`, `&bots`, `&net=mqtt` para los servidores de verdad).
 - `npm test` prueba las reglas y escribe `js/version.js`: **hay que pasarlo antes de publicar**, porque así los móviles con una versión vieja se recargan solos.
 - `npm run revisar` abre el juego en Chromium, recorre las pantallas en varios tamaños y deja capturas en `/tmp/sports-roulette-revision`.
 
@@ -20,7 +20,9 @@ Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es 
 - `js/juego/mano.js`: la mano que enseña el gesto (la primera vez siempre; después, si no se hace nada). `js/juego/caras.js`: reacciones, dibujadas a cuadros en `dibujo.js`.
 - Tu personaje (tocando tu fila en la sala), igual que en Maleza: `js/editor.js` la ventana, `js/juego/aspecto.js` las listas, `js/juego/gorros.js` peinados y sombreros en cuadros y `js/juego/retrato.js` el muñeco y las miniaturas. Viaja en el `JOIN` (`look`), solo cambia en la sala y se guarda en el móvil. Quien no elige lleva uno que sale de su id.
 - La cabeza de cada uno va con su nombre en todas partes: `js/juego/cabeza.js` (`conCab` para HTML; `marca` y `rico` para textos que se escapan).
-- Calidad adaptable en `mundo.js`: si los fotogramas van lentos se pinta más pequeño y sin sombras; el aspecto de cartón está en `carton.js`; `?lite=1` fuerza la más baja.
+- Calidad adaptable en `mundo.js`: tres niveles. Si los fotogramas van lentos baja uno (o de golpe al último si va ahogado) y ese móvil lo recuerda 7 días (`localStorage.calidad`). El último pinta más pequeño, sin sombras y con cartón liso; `?lite=1` lo fuerza y pone la clase `lite` en `body`. El aspecto está en `carton.js`. `boxGeo` no dibuja las caras pegadas entre cajas iguales.
+- `vendor/three-160-*.min.js` lleva solo las piezas de THREE que se usan. Al usar una nueva, `npm run three` (las pruebas avisan).
+- `npm test` escribe también la lista de `modulepreload` de `index.html`.
 - Música y efectos: `node tools/audio/render.mjs todo`.
 - Cada bola se calcula igual en todos los móviles; por la red solo viaja la jugada.
 
