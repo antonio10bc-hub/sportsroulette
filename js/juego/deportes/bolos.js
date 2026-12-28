@@ -7,9 +7,12 @@ export const cuenta = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 const ent = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || 0));
 export const limpia = a => ({ x: ent(a.x, -100, 100), a: ent(a.a, -100, 100), e: ent(a.e, -100, 100), v: ent(a.v, 0, 100) });
 
+// BOLOS BAILONES: cada fila va de lado a lado, al revés que la de al lado. La onda está hecha solo con + − × ÷, para que salga igual en todos los móviles
+export const baile = (i, T) => { const p = T / 2.4, u = (p - Math.floor(p)) * 2, s = u < 1 ? 4 * u * (1 - u) : -4 * (u - 1) * (2 - u); return s * .36 * (i < 1 || i > 2 && i < 6 ? 1 : -1); };
 // una tirada: paso a paso para verla, o entera para saber qué cae
 export class Tirada {
-  constructor(t, pie = TODOS, gig = 0, hie = 0) {   // hie: hielo. La bola se va más de lado y los bolos resbalan más lejos
+  constructor(t, pie = TODOS, gig = 0, hie = 0, bai = null) {   // bai: a qué hora se lanzó, para saber por dónde iba el baile
+    this.bai = bai;   // hie: hielo. La bola se va más de lado y los bolos resbalan más lejos
     this.hie = hie;
     this.rb = gig ? RG : RB; this.t = 0; this.fin = false; this.canal = false; this.toca = 0; this.v = 9.5 + t.v * .055; this.e = t.e * (hie ? .062 : .034); this.b = { x: t.x * .0114, z: 0, vx: t.a * (hie ? .0034 : .0024) * this.v };
     this.p = PINS.map(([x, z], i) => ({ x, z, vx: 0, vz: 0, on: !!(pie >> i & 1), cae: 0, r: RP }));
@@ -20,7 +23,7 @@ export class Tirada {
     if (b.z > CARRIL.fin - 1) { b.vx += this.e * (b.z / CARRIL.pins) * H * (this.canal ? 0 : 1); b.x += b.vx * H; b.z -= this.v * H;
       if (!this.canal && b.z > CARRIL.pins + .6 && Math.abs(b.x) > CARRIL.w) { this.canal = true; b.vx = 0; b.x = (b.x > 0 ? 1 : -1) * (CARRIL.w + .3); } }
     let vivo = b.z > CARRIL.fin;
-    for (let i = 0; i < 10; i++) { const p = this.p[i]; if (!p.on) continue;
+    for (let i = 0; i < 10; i++) { const p = this.p[i]; if (!p.on) continue; if (this.bai !== null && !p.cae) p.x = PINS[i][0] + baile(i, this.bai + this.t);
       if (!this.canal) { const dx = p.x - b.x, dz = p.z - b.z, q = dx * dx + dz * dz, R = this.rb + p.r; if (q < R * R && q > 0) { const d = Math.sqrt(q), nx = dx / d, nz = dz / d, vn = (b.vx - p.vx) * nx + (-this.v - p.vz) * nz; if (vn > 0) { const j = vn * 1.6 / (1 + 1 / 6); p.vx += nx * j; p.vz += nz * j; b.vx -= nx * j / 6; this.v = Math.max(5, this.v + nz * j / 6 * .8); this.cae(p); } } }
       if (!p.cae) continue; const s = Math.sqrt(p.vx * p.vx + p.vz * p.vz); if (s < .25) { p.vx = p.vz = 0; continue; } vivo = true;
       const k = Math.max(0, 1 - (this.hie ? 1 : 2.6) * H / s * 2); p.vx *= k; p.vz *= k; p.x += p.vx * H; p.z += p.vz * H; p.r = Math.min(.18, p.r + H * .5);
@@ -38,7 +41,7 @@ export const nuevo = (j, T, lim) => ({ j, lim, oro: false, fin: false, gan: [], 
 export const puntos = (m, id) => m.b[id]?.pts || 0;
 export function jugada(m, id, a, T, apunta) {
   const b = m.b[id]; if (!b || b.ya || m.fin || T < b.listo - .4 || T > m.lim) return false;
-  const t = limpia(a), s = new Tirada(t, b.pie, m.gig, m.hie).entera(), cae = s.tumba, n = cuenta(cae), lleno = b.pie === TODOS;
+  const t = limpia(a), te = +a.te; if (m.bai) t.te = +(Number.isFinite(te) && te < T + .5 && te > T - 1.6 ? te : T).toFixed(2); const s = new Tirada(t, b.pie, m.gig, m.hie, m.bai ? t.te : null).entera(), cae = s.tumba, n = cuenta(cae), lleno = b.pie === TODOS;
   b.t = { ...t, T, pie: b.pie, cae }; b.n++; b.listo = T + s.t + 1; b.pie &= ~cae; apunta?.(id, 'bolos', n); if (!n && s.canal) apunta?.(id, 'canal', 1);
   if (m.oro) { b.o = n; b.ya = true; return true; }
   let x = n; if (!b.pie) { x += b.k === 0 && lleno ? 5 : 2; apunta?.(id, b.k === 0 ? 'plenos' : 'semis', 1); } b.pts += x; b.h.push(b.pie ? n : b.k === 0 ? 'X' : '/');
@@ -57,4 +60,4 @@ export function bot(m, id, T, rnd) {
   return { x: x / .0114 * .8, a: g * 13 + x * 4, e: g * 12, v: 35 + rnd() * 50 };
 }
 const N = Number.isFinite;
-export const sana = m => !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.f, b.k, b.pie, b.pts, b.n, b.listo, b.o].every(N) && Array.isArray(b.h) && b.h.length < 9 && (b.t === null || [b.t.x, b.t.a, b.t.e, b.t.v, b.t.T, b.t.pie].every(N)); });
+export const sana = m => !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.f, b.k, b.pie, b.pts, b.n, b.listo, b.o].every(N) && Array.isArray(b.h) && b.h.length < 9 && (b.t === null || [b.t.x, b.t.a, b.t.e, b.t.v, b.t.T, b.t.pie, b.t.te ?? 0].every(N)); });

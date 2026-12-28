@@ -1,6 +1,7 @@
 // TIRO CON ARCO, sin pantalla. Todos tiran a la misma diana; cada móvil dice dónde da su flecha respecto al centro (en centímetros) y aquí se puntúa.
 export const FLECHAS = 4, RAD = 1.6, VUELO = .5, ORO = 8;
-export const diana = (m, T) => { const s = T - m.T0 - 15; return s <= 0 ? 0 : Math.min(2, s * .3) * Math.sin(s * 1.1); };   // a los 15 segundos la diana se pone a andar
+export const diana = (m, T) => { if (m.ala) { const q = Math.max(0, T - m.T0); return Math.min(1.7, q) * Math.sin(q * .95); } const s = T - m.T0 - 15; return s <= 0 ? 0 : Math.min(2, s * .3) * Math.sin(s * 1.1); };   // a los 15 segundos la diana se pone a andar
+export const altura = (m, T) => { if (!m.ala) return 0; const q = Math.max(0, T - m.T0); return Math.min(1, q * .6) * (.4 + .6 * Math.sin(q * 1.7)); };   // ala: diana voladora, además sube y baja
 export const valor = (x, y) => { const d = Math.sqrt(x * x + y * y) / 100; return d > RAD ? 0 : Math.max(1, 10 - Math.floor(d / RAD * 10)); };
 export const nuevo = (j, T, lim, rnd = Math.random) => { const s = rnd() < .5 ? 1 : -1; return { j, lim, T0: T, oro: false, fin: false, gan: [], vi: [.3, .65, .9, 1.1, .8].map((v, i) => +(v * s * (i % 2 ? -1 : 1) * (.75 + rnd() * .35)).toFixed(2)), b: Object.fromEntries(j.map(id => [id, { n: 0, h: [], pts: 0, listo: T, ya: false, o: -1 }])) }; };
 export const viento = (m, id) => m.vi[Math.min(4, m.oro ? 4 : m.b[id]?.n || 0)];
@@ -19,7 +20,7 @@ export function tick(m, T) {
 }
 export function bot(m, id, T, rnd) {
   const b = m.b[id]; if (!b || b.ya || m.fin || T < b.listo + 1.6 || rnd() < .88) return null;
-  const g = () => (rnd() + rnd() + rnd() - 1.5) * (m.nie ? 125 : 90); return { x: g() + viento(m, id) * 18, y: g() };
+  const g = () => (rnd() + rnd() + rnd() - 1.5) * (m.nie ? 125 : m.ala ? 108 : 90); return { x: g() + viento(m, id) * 18, y: g() };
 }
 const N = Number.isFinite;
 export const sana = m => N(m.T0) && Array.isArray(m.vi) && m.vi.length === 5 && m.vi.every(N) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.n, b.pts, b.listo, b.o].every(N) && Array.isArray(b.h) && b.h.length <= 5 && b.h.every(h => Array.isArray(h) && h.length === 3 && h.every(N)); });

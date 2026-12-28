@@ -53,3 +53,7 @@ CAMPOS.golfhielo = { ...CAMPOS.golf, suelo(x, z) { const q = CAMPOS.golf.suelo(x
 CAMPOS.boloshielo = { ...CAMPOS.bolos, suelo(x, z, n) { const q = CAMPOS.bolos.suelo(x, z, n), a = Math.abs(((x + n * 2.2) % 4.4 + 4.4) % 4.4 - 2.2); return q && q[0] === 0 && z < 6.5 && z > -11.8 && a <= 1.5 ? [0, q[1] === 0xa8582c ? 0x5aa9d6 : HI(x, z)] : q; } };
 CAMPOS.vallashielo = { ...CAMPOS.vallas, suelo(x, z, n) { const q = CAMPOS.vallas.suelo(x, z, n); return q && (Math.abs(x) <= n * .65 + .1 ? [0, HI(x, z)] : [q[0], mezcla(q[1], 1.12)]); } };
 export const publico = i => PUB[i * 7 % 8];
+// En la LUNA: polvo gris con cráteres alrededor de la pista, y sin árboles
+const CRAT = [[-7, 3, 1.3], [7, -7.5, 1.5], [-6.8, -6, 1], [6.9, 3, 1.1], [1.6, 12.2, 1]];
+CAMPOS.padelluna = { ...CAMPOS.padel, suelo(x, z, n) { const q = CAMPOS.padel.suelo(x, z, n); if (!q || q[1] === 0xffffff || q[1] === 0x2b3c66) return q; const c = CRAT.map(([a, b, r]) => Math.hypot(x - a, z - b) / r), k = Math.min(...c), pista = n === 3 ? Math.hypot(x, z) <= 8 : Math.abs(x) <= 5.5 && Math.abs(z) <= 11.2; return pista ? [0, mezcla(0x8f97ad, .95 + ruido(x, z) * .08)] : k < .7 ? [-.25, 0x7d8296] : k < 1.1 ? [.14, 0xd9dce6] : [0, mezcla(0xb4b8c6, .93 + ruido(z, x) * .1)]; },
+  piezas: n => CAMPOS.padel.piezas(n).filter(p => n === 3 || Math.abs(p[4]) < 6) };

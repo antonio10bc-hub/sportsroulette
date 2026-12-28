@@ -7,12 +7,13 @@ export const puntos = (m, id) => m.pts[id] || 0;
 export const ideal = v => v.T0 + v.dur;
 export const vale = (m, T) => !m.oro && T > m.lim - DOBLE ? 2 : 1;   // los últimos segundos, el punto vale dos
 export const ventana = m => (m.gig ? 1.35 : 1) * (m.v.s ? .34 : VENT * (1 - .3 * Math.min(1, Math.abs(m.v.x1 - m.x[m.v.a]) / 5)));   // cuanto más te hacen correr, menos margen
+// lla: bola de fuego, cada golpe acelera más. lun: en la Luna la bola flota y tarda más en llegar
 // golpe de id a la hora te, hacia dx (−100 izquierda … 100 derecha). Cambia m; se usa igual en el anfitrión y para verlo ya en el móvil de quien golpea
 export function golpea(m, id, te, dx) {
   const v = m.v, i = m.j.indexOf(id), n = m.j.length, e = Math.abs(te - ideal(v)), q = e < FINO ? 1 : Math.max(0, 1 - (e - FINO) / Math.max(.05, ventana(m) - FINO)) * .8, s = v.s ? 0 : m.pel;
   let a, x; if (n === 2) { a = m.j[1 - i]; x = -dx / 100 * LADO; } else { const d = dx >= 0 ? 1 : -1; a = m.j[(i + (d > 0 ? 1 : 2)) % n]; x = -d * (Math.abs(dx) / 50 - 1) * LADO * .5; }
   m.x[id] = v.x1; m.pel = v.s ? 0 : m.pel + 1; const p = m.par && (m.n + 1) * 37 % 10 < 5 ? 1 : 0;   // p: en pádel, si da en el cristal antes de llegarte. Sale del número de golpe, así todos ven lo mismo
-  m.v = { n: ++m.n, de: id, a, x0: v.x1, x1: x, T0: te, dur: Math.max(.62, (v.s ? 1.35 : 1.42 - q * .3) * Math.pow(.94, s)) + p * .7, q, s: false, p }; return q;
+  m.v = { n: ++m.n, de: id, a, x0: v.x1, x1: x, T0: te, dur: Math.max(m.lla ? .52 : .62, (v.s ? 1.35 : 1.42 - q * .3) * Math.pow(m.lla ? .87 : .94, s)) * (m.lun ? 1.3 : 1) + p * .7, q, s: false, p }; return q;
 }
 function punto(m, T, apunta) { const g = m.v.de; m.w = vale(m, ideal(m.v)); m.pts[g] = (m.pts[g] || 0) + m.w; m.ult = g; m.hasta = Math.max(T, ideal(m.v)) + 1.7; apunta?.(m.v.a, 'fallos', 1); }
 export function jugada(m, id, a, T, apunta) {

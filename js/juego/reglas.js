@@ -11,12 +11,12 @@ export const DEPORTES = { bolos, tenis, arco, baloncesto, golf, padel, comba, va
 export const RUEDA = ['bolos', 'tenis', 'arco', 'especial', 'baloncesto', 'golf', 'padel', 'especial'];   // los gajos de la ruleta
 export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
 // SORPRESAS: desde la ronda 2, una ruleta pequeña de dos gajos dice si el partido es normal o lleva un cambio. La final lo lleva siempre, así que ahí no se gira
-export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], doble: LISTA, niebla: ['arco', 'golf'], canasta: ['baloncesto'], hielo: ['bolos', 'golf', 'vallas'], fuego: ['comba'], noche: ['tenis', 'padel'] }, TOCA = .5;
+export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf'], niebla: ['arco', 'golf'], canasta: ['baloncesto'], bailones: ['bolos'], llamas: ['tenis'], luna: ['padel'], voladora: ['arco'], loco: ['baloncesto'], volcan: ['golf'], hielo: ['bolos', 'golf', 'vallas'], fuego: ['comba'], noche: ['tenis', 'padel'] }, TOCA = .5;
 export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !g.ult, duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : 0);
 const sorpresa = (d, rnd, fijo) => { if (!fijo && rnd() >= TOCA) return ''; const L = Object.keys(SORPRESAS).filter(s => SORPRESAS[s].includes(d)); return L[rnd() * L.length | 0]; };
-function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie' }[P.s]; if (k) m[k] = 1; return m; }
+function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie', bailones: 'bai', llamas: 'lla', luna: 'lun', voladora: 'ala', loco: 'loc', volcan: 'vol' }[P.s]; if (k) m[k] = 1; return m; }
 // PREMIO de un partido: [quien gana, el segundo]. La última ronda vale el doble, para que se pueda remontar
-export const premio = (g, rondas, P) => { const k = (P.s === 'doble' ? 2 : 1) * (g.n === rondas ? 2 : 1); return esEspecial(P.d) ? [2 * k, k] : [k, 0]; };
+export const premio = (g, rondas, P) => { const k = g.n === rondas ? 2 : 1; return esEspecial(P.d) ? [2 * k, k] : [k, 0]; };
 export const MIN = 2, MAX = 20, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
 export const BOTS = ['Croqueta', 'Aceituna', 'Boquerón', 'Migas', 'Torrija', 'Churro', 'Pepinillo', 'Mojama', 'Regañá', 'Gazpacho', 'Morcilla', 'Lenteja', 'Turrón', 'Chorizo', 'Alubia', 'Rosquilla', 'Picatoste', 'Flamenquín', 'Ensaimada', 'Cecina'];
 export const OPCIONES = [

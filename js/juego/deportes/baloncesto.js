@@ -1,9 +1,10 @@
 // BALONCESTO, sin pantalla. Triples sin parar: cada tiro lleva dirección (x) y fuerza (v, 50 es la buena) y de ahí sale si entra.
 export const VUELO = .95, PAUSA = .85, DOBLE = 10, ORO = 8;
 export const aro = (m, T) => { if (m.mov) { const q = Math.max(0, T - m.T0); return Math.min(1.8, q * 1.2) * Math.sin(q * 1.5); } const s = T - m.T0 - 14; return s <= 0 ? 0 : Math.min(1.7, s * .2) * Math.sin(s * .9); };   // el aro se pone a andar. mov: canasta móvil, no para desde el principio y va más rápida
+export const tam = (m, T) => m.loc ? 1 + .5 * Math.sin(Math.max(0, T - m.T0) * 2) : 1;   // loc: aro loco, crece y encoge (de 0,5 a 1,5)
 // r: 4 limpia · 3 toca el aro y entra · 2 entra tras el tablero · 1 toca el aro y sale · 0 ni toca · -1 rebota en el tablero y sale. El tablero está detrás del aro: lo que va largo SIEMPRE da en él
 export const TABLA = .4, ANCHO = 1.45;
-export function tiro(m, a, T) { const x = a.x * .025 - aro(m, T + VUELO), z = (a.v - 50) * .022, d = Math.sqrt(x * x + z * z), da = z > TABLA && Math.abs(x) < ANCHO; return { x, z, r: d < .2 ? 4 : d < .42 ? 3 : z > 0 && z < .85 && Math.abs(x) < .3 ? 2 : da ? -1 : d < .85 ? 1 : 0 }; }
+export function tiro(m, a, T) { const x = a.x * .025 - aro(m, T + VUELO), z = (a.v - 50) * .022, d = Math.sqrt(x * x + z * z), e = tam(m, T + VUELO), da = z > TABLA && Math.abs(x) < ANCHO; return { x, z, r: d < .2 * e ? 4 : d < .42 * e ? 3 : z > 0 && z < .85 && Math.abs(x) < .3 * e ? 2 : da ? -1 : d < .43 + .42 * e ? 1 : 0 }; }
 export const vale = (m, r, T) => (r === 4 ? 3 : r > 1 ? 2 : 0) * (!m.oro && T > m.lim - DOBLE ? 2 : 1);
 export const nuevo = (j, T, lim) => ({ j, lim, T0: T, oro: false, fin: false, gan: [], b: Object.fromEntries(j.map(id => [id, { n: 0, pts: 0, listo: T, t: null, o: -1 }])) });
 export const puntos = (m, id) => m.b[id]?.pts || 0;

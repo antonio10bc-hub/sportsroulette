@@ -38,8 +38,8 @@ export function createMundo(canvas) {
   const api = {
     THREE, scene, cam, animo: .15, actores: new THREE.Group(), get campo() { return nombre; }, medida: [0, 0], get memoria() { return gl.info.memory.geometries; }, get nivel() { return nivel; }, apaga(v) { gris = v; },
     // TORMENTA: cielo negro, lluvia, rayos y hojas volando. sopla: hacia dónde va el viento; alRayo: para que suene el trueno
-    // CLIMA del cambio especial que toque: huracan, niebla, noche, fuego o hielo; con cualquier otra cosa, buen tiempo
-    clima(s) { this.tormenta(s === 'huracan'); densa = s === 'niebla' ? .6 : 0; noche = s === 'noche' || s === 'fuego' ? 1 : 0; if (noche) { U.fue.value = s === 'fuego' ? 1 : 0; U.fi.value = 1; } nieva = s === 'hielo'; U.nd.value = 30; U.fo.value.x = U.fb.value.x = -9; },
+    // CLIMA del cambio especial que toque: huracan, niebla, noche, fuego, luna o hielo; con cualquier otra cosa, buen tiempo
+    clima(s) { this.tormenta(s === 'huracan'); densa = s === 'niebla' ? .6 : 0; noche = s === 'noche' || s === 'fuego' || s === 'luna' ? 1 : 0; if (noche) { U.fue.value = s === 'fuego' ? 1 : 0; U.fi.value = 1; } nieva = s === 'hielo'; U.nd.value = 30; if (s === 'luna') { U.fo.value.set(0, 5, 60, 60); U.fi.value = .85; } else if (noche) U.fo.value.x = -9; if (noche) U.fb.value.x = -9; },   // en la Luna, cielo de noche con el campo iluminado entero
     bruma(v, x, y, z) { densa = v; U.nd.value = cam.position.distanceTo(V.set(x, y, z)); },   // v: de 0 a 1, cuánto tapa lo que hay en ese punto
     foco(x, y, z, radio = 2.1, luz = 1) { U.fi.value = luz; const d = cam.position.distanceTo(V.set(x, 0, z)), r = radio * U.foco.value * U.px.value.y / d, s = Math.max(.18, (cam.position.y - 0) / d), a = U.asp.value; V.project(cam); U.fo.value.set((V.x * .5 + .5) * a, V.y * .5 + .5, r, r * s); V.set(x, y, z).project(cam); U.fb.value.set((V.x * .5 + .5) * a, V.y * .5 + .5, r * .5); },
     hay: false, sopla: 1, alRayo: null, tormenta(v) { if (v && !this.hay) truena = 1.1; this.hay = v; }, get quieta() { return t0 >= TRANSICION; }, get avance() { return Math.min(1, t0 / TRANSICION); },

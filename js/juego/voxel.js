@@ -16,6 +16,7 @@ export const solid = g => { const m = new THREE.Mesh(Array.isArray(g) ? boxGeo(g
 export const mezcla = (c, k) => { const f = s => Math.max(0, Math.min(255, Math.round((c >> s & 255) * k))); return f(16) << 16 | f(8) << 8 | f(0); };   // k < 1 oscurece
 // bola de cuadros: solo la cáscara
 export function bola(r, s, col) { const L = [], m = Math.ceil(r / s), inn = (x, y, z) => x * x + y * y + z * z <= r * r; for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) { const [x, y, z] = [i * s, j * s, k * s]; if (inn(x, y, z) && ![[s, 0, 0], [-s, 0, 0], [0, s, 0], [0, -s, 0], [0, 0, s], [0, 0, -s]].every(o => inn(x + o[0], y + o[1], z + o[2]))) L.push([s, s, s, col(i, j, k), x, y, z]); } return boxGeo(L); }
+export const bolaFuego = () => bola(.34, .1, (i, j, k) => (i + j * 2 + k + 30) % 3 ? (j > 0 ? 0xffb52e : 0xff7a1f) : 0xf0401f);
 export const bolaTenis = () => bola(.3, .1, (i, j, k) => Math.abs(i * i - k * 2) < 2 && Math.abs(j) < 3 ? 0xffffff : 0xd8ee4a);
 export const bolaBolos = c => bola(.42, .12, (i, j, k) => k > 2 && Math.abs(i) + Math.abs(j - 1) === 1 ? 0x2a1c12 : j > 1 ? mezcla(c, 1.18) : c);
 export const bolaBasket = () => bola(.34, .1, (i, j, k) => !i || !j || Math.abs(Math.abs(i) - Math.abs(k)) < 1 && Math.abs(i) > 1 ? 0x5a2f1a : 0xf08a3c);
