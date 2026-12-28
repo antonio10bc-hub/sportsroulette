@@ -49,10 +49,13 @@ export function muneco(id, color, asp) {
     pala() { bd.add(solid([[.08, .34, .08, 0x3a2418, 0, -.6, 0], [.44, .1, .1, c, 0, -.8, 0], [.6, .5, .1, c, 0, -1.1, 0], [.44, .1, .1, c, 0, -1.4, 0], [.1, .1, .12, 0xfff6e4, -.12, -1, 0], [.1, .1, .12, 0xfff6e4, .12, -1, 0], [.1, .1, .12, 0xfff6e4, 0, -1.2, 0]])); return o; },
     arco() { bi.add(solid([[.1, .1, .5, 0x8a5a36, 0, -.48, 0], [.09, .12, .42, 0x8a5a36, 0, -.42, .42], [.09, .12, .42, 0x8a5a36, 0, -.42, -.42], [.08, .12, .3, c, 0, -.3, .72], [.08, .12, .3, c, 0, -.3, -.72], [.02, .02, 1.6, 0xffffff, 0, -.22, 0]])); return o; },
     palo() { bd.add(solid([[.07, 1, .07, 0xdfe6ee, 0, -.9, 0], [.09, .3, .09, c, 0, -.5, 0], [.12, .14, .34, 0x8a94a6, 0, -1.4, .1]])); return o; },
-    haz(k) { o.gesto = k; o.g = 0; }, 
+    bate() { bd.add(solid([[.1, .42, .1, 0x3a2418, 0, -.68, 0], [.14, .3, .14, 0xe0a860, 0, -1, 0], [.2, .62, .2, 0xe9b670, 0, -1.42, 0], [.21, .1, .21, c, 0, -1.2, 0]])); return o; },
+    escoba() { bd.add(solid([[.07, 1.3, .07, 0xf2d08a, 0, -.95, 0], [.5, .14, .2, c, 0, -1.62, 0], [.46, .1, .16, 0xfff6e4, 0, -1.72, 0]])); return o; },
+    esquis() { for (const p of [pi, pd]) p.add(solid([[.2, .06, 1.7, c, 0, -.47, .1], [.2, .12, .16, 0xffffff, 0, -.43, .95]])); for (const b of [bi, bd]) b.add(solid([[.05, 1, .05, 0x3a4256, 0, -.75, 0], [.18, .04, .18, 0xffffff, 0, -1.12, 0]])); return o; },
+    haz(k) { o.gesto = k; o.g = 0; },
     frame(dt) {
       t += dt; som.visible = !luz.sombras; corre += (o.corre - corre) * Math.min(1, dt * 12); const w = Math.sin(t * 13), c1 = Math.min(1, Math.abs(corre)); o.g += dt;
-      pi.rotation.x = w * .9 * c1; pd.rotation.x = -w * .9 * c1; cu.position.y = c1 * Math.abs(w) * .08 + (1 - c1) * Math.sin(t * 2.4) * .02; cu.rotation.set(c1 * .14, 0, 0); G.position.y = o.suelo || 0;
+      pi.rotation.x = w * .9 * c1; pd.rotation.x = -w * .9 * c1; pi.rotation.z = pd.rotation.z = 0; cu.position.y = c1 * Math.abs(w) * .08 + (1 - c1) * Math.sin(t * 2.4) * .02; cu.rotation.set(c1 * .14, 0, 0); G.position.y = o.suelo || 0;
       bi.rotation.set(-w * .8 * c1, 0, .14); bd.rotation.set(w * .8 * c1 - .3, 0, -.14); ca.rotation.y += (o.mira - ca.rotation.y) * Math.min(1, dt * 8); ca.rotation.x = Math.sin(t * 2.4 + 1) * .03; som.position.y = .02;
       const g = o.g; if (o.gesto === 'golpe') { const k = Math.min(1, g / .3), a = k < .35 ? k / .35 : 1 - (k - .35) / .65; bd.rotation.set(-1.35, 0, k * 2.9 - 1.5); cu.rotation.y = k * 1.4 - .7; if (g > .42) o.gesto = ''; else if (a < 0) o.gesto = ''; }
       else if (o.gesto === 'arma') { bd.rotation.set(-1.2, 0, -1.4); cu.rotation.y = -.6; }
@@ -68,6 +71,17 @@ export function muneco(id, color, asp) {
       else if (o.gesto === 'cae') { const k = Math.min(1, g / .3); cu.rotation.x = k * 1.35; cu.position.y = -k * .22; pi.rotation.x = k * 1.3; pd.rotation.x = k * 1.3; bi.rotation.set(-2.6 * k, 0, .4); bd.rotation.set(-2.6 * k, 0, -.4); G.position.y += Math.sin(k * Math.PI) * .5; }
       else if (o.gesto === 'gana') { const s = Math.abs(Math.sin(g * 6.5)); G.position.y += s * .75; bi.rotation.set(0, 0, 2.6 + s * .3); bd.rotation.set(0, 0, -2.6 - s * .3); som.position.y = .02 - s * .75; ca.rotation.x = -.15; }
       else if (o.gesto === 'pierde') { cu.rotation.x = .28; ca.rotation.x = .5; ca.rotation.y = Math.sin(g * 3) * .25; bi.rotation.set(.1, 0, 0); bd.rotation.set(.1, 0, 0); }
+      else if (o.gesto === 'chuta') { const k = Math.min(1, g / .22); pd.rotation.x = .9 - k * 2.3; cu.rotation.x = -.12; bi.rotation.set(-.7, 0, .7); bd.rotation.set(.8, 0, -.7); if (g > .55) o.gesto = ''; }
+      else if (o.gesto === 'porta') { bi.rotation.set(-.6, 0, 1.15); bd.rotation.set(-.6, 0, -1.15); pi.rotation.z = -.25; pd.rotation.z = .25; }
+      else if (o.gesto === 'estira') { bi.rotation.set(-2.95, 0, -.12); bd.rotation.set(-2.95, 0, .12); pi.rotation.z = -.2; pd.rotation.z = .15; }
+      else if (o.gesto === 'gira') { cu.rotation.x = -.2; bi.rotation.set(-1.5, 0, -.38); bd.rotation.set(-1.5, 0, .38); }
+      else if (o.gesto === 'barre') { cu.rotation.x = .35; bd.rotation.set(-.75 + Math.sin(t * 24) * .22 * o.fuerza, 0, .25); bi.rotation.set(-1, 0, -.45); }
+      else if (o.gesto === 'bate') { cu.rotation.y = -.7; bd.rotation.set(-2.5, 0, -.5 + Math.sin(t * 5) * .08); bi.rotation.set(-1.9, 0, -.8); }
+      else if (o.gesto === 'batea') { const k = Math.min(1, g / .16); cu.rotation.y = -.7 + k * 2; bd.rotation.set(-1.5, 0, -1.3 + k * 2.1); bi.rotation.set(-1.5, 0, -.8); if (g > .5) o.gesto = 'bate'; }
+      else if (o.gesto === 'pesa') { const f = o.fuerza; bi.rotation.set(-.5 - f * 2.6, 0, .16); bd.rotation.set(-.5 - f * 2.6, 0, -.16); cu.rotation.x = (1 - f) * .3; pi.rotation.z = -.22; pd.rotation.z = .22; }
+      else if (o.gesto === 'esquia') { cu.rotation.x = .42; pi.rotation.x = pd.rotation.x = 0; bi.rotation.set(.65, 0, .4); bd.rotation.set(.65, 0, -.4); }
+      else if (o.gesto === 'monta') { pi.rotation.set(-.35, 0, -.95); pd.rotation.set(-.35, 0, .95); bi.rotation.set(-1, 0, -.25); bd.rotation.set(0, 0, -2.5 - Math.sin(t * 9) * .3); }
+      else if (o.gesto === 'trepa') { const f = o.fuerza; bi.rotation.set(f > 0 ? -2.9 : -1.7, 0, .15); bd.rotation.set(f > 0 ? -1.7 : -2.9, 0, -.15); pi.rotation.x = f > 0 ? -.2 : -.95; pd.rotation.x = f > 0 ? -.95 : -.2; }
       else if (o.gesto === 'saluda') { bd.rotation.set(0, 0, -2.5 - Math.sin(g * 11) * .35); if (g > 1.6) o.gesto = ''; }
       if (o.suelo) som.position.y = .02 - G.position.y;
     } };

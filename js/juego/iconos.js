@@ -9,6 +9,14 @@ export const DIB = {
   especial: ['.....n.....', '....nyn....', '....nyn....', '.nnnyyynnn.', 'nyyyywyyyyn', '.nyyywyyyn.', '..nyyyyyn..', '..nyyyyyn..', '.nyyynyyyn.', '.nyyn.nyyn.', '.nnn...nnn.'],
   comba: ['.nnnnnnnnn.', 'nrrrrrrrrrn', 'nrnnnnnnnrn', 'nrn.nyn.nrn', 'nrn.nnn.nrn', 'nyn.nbn.nyn', 'nynnbbbnnyn', 'nyn.nbn.nyn', 'nnn.nnn.nnn', '...nn.nn...', '...........'],
   vallas: ['nnnnnnnnnnn', 'nwwrrwwrrwn', 'nwwrrwwrrwn', 'nnnnnnnnnnn', '.nwn...nwn.', '.nwn...nwn.', '.nwn...nwn.', '.nwn...nwn.', '.nwnn.nnwn.', 'nwwwn.nwwwn', 'nnnnn.nnnnn'],
+  penaltis: ['nnnnnnnnnnn', 'nwwwwwwwwwn', 'nwnsnsnsnwn', 'nwsnsnsnswn', 'nwnsnsnsnwn', 'nwsnnnnnswn', 'nwnnwwwnnwn', 'nwnwwnwwnwn', 'nnnwnnnwnnn', '..nnwwwnn..', '...nnnnn...'],
+  martillo: ['nnnn.......', 'nyyyn......', 'nynynn.....', 'nyyynsn....', '.nnnnnsn...', '.....nsnnn.', '......nnbbn', '.....nbbwbn', '.....nbbbbn', '.....nbbbbn', '......nnnn.'],
+  curling: ['...........', '....nnnnn..', '...nrrrrrn.', '...nrnnnnn.', '..nnrnnn...', '.nssssssnn.', 'nssssssssmn', 'nrrrrrrrrrn', 'nmmmmmmmmmn', '.nmmmmmmmn.', '..nnnnnnn..'],
+  beisbol: ['........nnn', '.......nyon', '......nyoon', '.....nyoon.', '....nyoon..', '...nyoon...', '..nyonnnn..', '.nyonwwrwn.', 'nnonnwrwwn.', 'nrn.nwrwwn.', '.n...nnnn..'],
+  halterofilia: ['...........', '.nn.....nn.', 'nrrn...nrrn', 'nrrn...nrrn', 'nrrnnnnnrrn', 'nrrsssssrrn', 'nrrnnnnnrrn', 'nrrn...nrrn', 'nrrn...nrrn', '.nn.....nn.', '...........'],
+  eslalon: ['.nnnn......', 'nrrrrnn....', 'nrwwrrrnn..', 'nrrrrrrrrn.', 'nrrrrrnnn..', 'nwnnnn.....', 'nwn...nnnn.', 'nwn..nbbbn.', 'nwnnnbbnn..', 'nwwwwwwwwnn', 'nnnnnnnnnnn'],
+  toro: ['nn.......nn', 'nwn.....nwn', 'nwwnnnnnwwn', '.nnmmmmmnn.', 'nmnmmmmmnmn', '.nnwnmnwnn.', '..nmmmmmn..', '..npppppn..', '..npnpnpn..', '..nnyyynn..', '....nnn....'],
+  escalada: ['nnnnnnnnnnn', 'nsssssssssn', 'nsnnnsssssn', 'nnrrrnsnnsn', 'nsnnnsnyynn', 'nssssssnnsn', 'nssnnsssssn', 'nsnbbnsnnnn', 'nssnnsnvvvn', 'nsssssssnnn', 'nnnnnnnnnnn'],
   tenis: ['...nnnnn...', '..nggwggn..', '.ngggwgggn.', 'nggggwggggn', 'nwggwgggggn', 'nggwgggggwn', 'nwwggggwwGn', 'ngggggwgGGn', '.ngggwggGn.', '..nggwgGn..', '...nnnnn...'],
 };
 const hex = n => '#' + n.toString(16).padStart(6, '0');

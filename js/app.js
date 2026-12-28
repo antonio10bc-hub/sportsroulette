@@ -1,5 +1,5 @@
 // PANTALLAS: portada, sala, marco de la partida, ajustes, ayuda e invitaciones. Común a todos los juegos: lo propio está en juego/.
-import { createScene } from './juego/fondo.js';
+import { createScene, ruleta } from './juego/fondo.js';
 import { createGame } from './juego/pantalla.js';
 import { guia, HELP } from './juego/textos.js';
 import { SLUG, NOMBRE, INVITA } from './config.js';
@@ -9,8 +9,8 @@ import { V } from './version.js';
 import { A } from './audio.js';
 import { createFinal, wins } from './final.js';
 import { postal } from './postal.js';
-import { DEPORTES, esEspecial } from './juego/reglas.js';
-import { NOMBRES } from './juego/textos.js';
+import { DEPORTES, esEspecial, BASE, NORMALES } from './juego/reglas.js';
+import { NOMBRES, LEMAS } from './juego/textos.js';
 import { icono } from './juego/iconos.js';
 import { cab, rico } from './juego/cabeza.js';
 import { createHelp } from './ayuda.js';
@@ -31,7 +31,7 @@ const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A
 // ---------- pantallas ----------
 let count = 0, optKey = '', boardKey = '';
 const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('opts').innerHTML = optKey = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
-function show(v) { view = v; body.dataset.v = v; body.classList.toggle('solo', S.solo); refresh(); despierta(); }
+function show(v) { view = v; if (v === 'home') { ruleta?.viste(BASE); $('deps').hidden = true; } body.dataset.v = v; body.classList.toggle('solo', S.solo); refresh(); despierta(); }
 // PANTALLA ENCENDIDA mientras estás en una sala. El sistema la suelta al salir de la página: al volver se pide otra vez
 let vela = null, pide = false;
 async function despierta() {
@@ -43,8 +43,23 @@ const LAPIZ = '<svg class="lapiz" viewBox="0 0 24 24" fill="none" stroke="curren
 const cap = x => String(x)[0].toUpperCase() + String(x).slice(1);
 function drawOpts(r) {
   const key = JSON.stringify([r.opts, S.host]); if (key === optKey || $('opts').querySelector('input')) return; optKey = key;
-  $('opts').innerHTML = R.OPCIONES.map(o => { const v = r.opts[o.k], tx = o.txt || cap, libre = !o.valores.includes(v); return `<div><span class="micro">${esc(o.t)}</span><div class="chips">${o.valores.map((x, i) => `<button class="chip ${x === v ? 'on' : ''}" data-k="${o.k}" data-i="${i}" ${S.host ? '' : 'disabled'}>${esc(tx(x))}</button>`).join('')}${o.otro ? `<button class="chip ${libre ? 'on' : ''}" data-otro="${o.k}" ${S.host ? '' : 'disabled'}>${libre ? esc(tx(v)) : 'Otro'} ${S.host ? LAPIZ : ''}</button>` : ''}</div></div>`; }).join('');
+  $('opts').innerHTML = R.OPCIONES.map(o => { const v = r.opts[o.k], tx = o.txt || cap, libre = !o.valores.includes(v); return `<div><span class="micro">${esc(o.t)}</span><div class="chips">${o.valores.map((x, i) => `<button class="chip ${x === v ? 'on' : ''}" data-k="${o.k}" data-i="${i}" ${S.host ? '' : 'disabled'}>${esc(tx(x))}</button>`).join('')}${o.otro ? `<button class="chip ${libre ? 'on' : ''}" data-otro="${o.k}" ${S.host ? '' : 'disabled'}>${libre ? esc(tx(v)) : 'Otro'} ${S.host ? LAPIZ : ''}</button>` : ''}</div></div>`; }).join('') + `<div><span class="micro">Deportes</span><button class="chip dep-b" id="dep-b" aria-label="${S.host ? 'Cambiar' : 'Ver'} los deportes">${r.opts.dep.map(icono).join('')}${S.host ? LAPIZ : ''}</button></div>`;
+  if (!$('deps').hidden) pintaDeps();
 }
+// DEPORTES de la partida: el anfitrión cambia uno por otro de su clase, así que siempre son los mismos. Los demás solo los ven
+let cambia = -1; const tile = (d, a) => `<button ${a}>${icono(d)}<span>${esc(NOMBRES[d])}</span></button>`;
+function deps(on) { if (on === !$('deps').hidden) return; cambia = -1; on ? A.open() : A.close(); $('deps').hidden = !on; if (on) { pintaDeps(); $('dep-x').focus({ preventScroll: true }); } }
+function pintaDeps() {
+  const L = S.room.opts.dep, h = S.host; if (!h) cambia = -1; const f = cambia >= 0 ? Object.keys(DEPORTES).filter(d => esEspecial(d) === cambia >= NORMALES && !L.includes(d)) : null, g = (a, b) => L.slice(a, b).map((d, i) => tile(d, h ? `data-de="${a + i}"` : 'disabled')).join('');
+  $('dep-h').innerHTML = f ? `<h2>${esc(NOMBRES[L[cambia]])} por…</h2>` : '<h2>Deportes de la partida</h2>' + (h ? '<p>Toca uno para cambiarlo por otro</p>' : '<p>Los elige el anfitrión</p>');
+  $('dep-l').innerHTML = f ? `<div class="deps por">${f.map(d => `<button data-por="${d}">${icono(d)}<span>${esc(NOMBRES[d])}<small>${esc(LEMAS[d])}</small></span></button>`).join('')}</div>` : `<div class="deps">${g(0, NORMALES)}</div><span class="micro">Especiales: jugáis todos</span><div class="deps dos">${g(NORMALES)}</div>`;
+  $('dep-r').hidden = !!f || !h || L.every((d, i) => d === BASE[i]); $('dep-x').textContent = f ? 'Volver' : 'Listo';
+}
+$('deps').onclick = e => {
+  if (e.target === $('deps')) return deps(false); const b = e.target.closest('button'); if (!b || !S.room) return; const L = [...S.room.opts.dep];
+  if (b.id === 'dep-x') { if (cambia < 0) return deps(false); cambia = -1; A.close(); } else if (b.id === 'dep-r') { A.option(); Room.act.set('dep', [...BASE]); } else if (b.dataset.de) { cambia = +b.dataset.de; A.option(); } else if (b.dataset.por) { L[cambia] = b.dataset.por; cambia = -1; A.good(); Room.act.set('dep', L); }
+  pintaDeps();
+};
 function otro(b) {
   const o = R.OPCIONES.find(q => q.k === b.dataset.otro), n = document.createElement('input'); Object.assign(n, { className: 'chip otro', inputMode: 'numeric', maxLength: 4, placeholder: `${o.otro.min}–${o.otro.max}`, ariaLabel: `${o.t} en ${o.otro.u}` }); b.replaceWith(n); n.focus();
   let done = false; const end = ok => { if (done) return; done = true; const t = n.value.trim(), v = +t; n.remove(); optKey = ''; if (ok && t && !(Number.isInteger(v) && v >= o.otro.min && v <= o.otro.max)) say(`Entre ${o.otro.min} y ${o.otro.max} ${o.otro.u}`); else if (ok && t) { A.option(); Room.act.set(o.k, v); } if (S.room) render(S.room); };
@@ -60,7 +75,7 @@ const editor = createEditor($('pj'), {
 });
 const edit = () => { if (phase !== 'lobby' || !Room.mine()) return; visto = true; try { localStorage.setItem(VISTO, 1); } catch {} drawList(S.room); editor.abre(); };
 function render(r) {
-  const seated = R.seated(r); if (r.phase !== phase) { const was = phase; phase = r.phase; onPhase(was); }
+  ruleta?.viste(r.opts.dep); const seated = R.seated(r); if (r.phase !== phase) { const was = phase; phase = r.phase; onPhase(was); }
   if (r.phase === 'lobby') {
     $('code').textContent = S.code; $('count').textContent = r.players.length; drawList(r); drawOpts(r); editor.pinta();
     $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? R.MIN - seated.length > 1 ? `Faltan ${R.MIN - seated.length} jugadores` : 'Falta otro jugador' : '¡A jugar!';
@@ -71,7 +86,7 @@ function render(r) {
   if (r.phase === 'end') fin.pie();
 }
 function onPhase(was) {
-  game(false); if (phase !== 'lobby') editor.cierra(); if (phase !== 'end') fin.para();
+  game(false); if (phase !== 'lobby') { editor.cierra(); $('deps').hidden = true; } if (phase !== 'end') fin.para();
   if (phase === 'lobby') { juego.clear(); optKey = ''; show('lobby'); }
   if (phase === 'count' || phase === 'play') { settings(false); help.close(); if (phase === 'count' || was !== 'count') { secs = -1; hintKey = ''; $('big').textContent = $('pop').innerHTML = $('feed').innerHTML = ''; juego.begin(S.room); } show('play'); }
   if (phase === 'end') { settings(false); juego.clear(); $('pop').innerHTML = $('feed').innerHTML = ''; show('end'); fin.empieza(S.room); }
@@ -99,7 +114,7 @@ $('create').onclick = () => { if (invite) return $('join').requestSubmit();  A.e
 $('join').onsubmit = e => { e.preventDefault(); const c = R.cleanCode($('incode').value); if (c.length !== 5) return A.playError(), say('El código tiene 5 letras o números'); A.enter(); phase = ''; $('code').textContent = c; waiting('Buscando la sala…'); show('lobby'); Room.enter(nameOf(), c); };
 $('incode').oninput = e => { e.target.value = R.cleanCode(e.target.value); };
 $('start').onclick = () => { A.enter(); Room.act.start(); }; $('bot').onclick = () => Room.act.bot();
-$('v-lobby').addEventListener('click', e => { const c = e.target.closest('[data-k]'), ot = e.target.closest('[data-otro]'), rm = e.target.closest('[data-rm]'); if (c) { A.option(); Room.act.set(c.dataset.k, R.OPCIONES.find(o => o.k === c.dataset.k).valores[c.dataset.i]); } if (ot) otro(ot); if (rm) Room.act.kick(rm.dataset.rm); const yo = e.target.closest('.yo'); if (yo && !rm) edit(); });
+$('v-lobby').addEventListener('click', e => { const c = e.target.closest('[data-k]'), ot = e.target.closest('[data-otro]'), rm = e.target.closest('[data-rm]'); if (c) { A.option(); Room.act.set(c.dataset.k, R.OPCIONES.find(o => o.k === c.dataset.k).valores[c.dataset.i]); } if (ot) otro(ot); if (rm) Room.act.kick(rm.dataset.rm); if (e.target.closest('#dep-b')) deps(true); const yo = e.target.closest('.yo'); if (yo && !rm) edit(); });
 const quit = () => { Room.quit(); phase = ''; goHome(); };
 for (const b of document.querySelectorAll('[data-quit]')) b.onclick = quit;
 const link = () => { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', S.code); return u.href; };
@@ -134,7 +149,7 @@ function elegir(on) { if (on === !$('practica').hidden) return; on ? A.open() : 
 $('pr-lista').innerHTML = Object.keys(DEPORTES).map(d => `<button data-d="${d}">${icono(d)}<span>${esc(NOMBRES[d])}</span></button>`).join('');
 $('solo').onclick = () => elegir(true); $('pr-x').onclick = () => elegir(false); $('g-solo').onclick = () => quit();
 $('practica').onclick = e => { if (e.target === $('practica')) return elegir(false); const b = e.target.closest('[data-d]'); if (!b) return; elegir(false); A.enter(); phase = ''; Room.practica(nameOf(), b.dataset.d, esEspecial(b.dataset.d) ? 3 : 1); };
-addEventListener('keydown', e => { if (e.key === 'Escape') elegir(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { elegir(false); if (cambia >= 0) { cambia = -1; pintaDeps(); } else deps(false); } });
 
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute(); });   // M: silencio total, menos al escribir

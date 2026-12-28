@@ -14,12 +14,12 @@ export const newCode = (rnd = Math.random) => Array.from({ length: 5 }, () => AB
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
 const okOpt = (o, v) => o.valores.includes(v) || !!o.otro && Number.isInteger(v) && v >= o.otro.min && v <= o.otro.max;
-export const newRoom = () => ({ phase: 'lobby', opts: Object.fromEntries(OPCIONES.map(o => [o.k, o.valor])), left: 0, term: 1, rev: 0, round: 0, time: 0, after: 0, players: [], g: null });
+export const newRoom = () => ({ phase: 'lobby', opts: { ...Object.fromEntries(OPCIONES.map(o => [o.k, o.valor])), dep: [...J.BASE] }, left: 0, term: 1, rev: 0, round: 0, time: 0, after: 0, players: [], g: null });
 export const find = (room, id) => room.players.find(p => p.id === id);
 export const seated = room => room.players.filter(p => p.on || p.bot);
 export const ranking = room => [...room.players].sort((a, b) => b.score - a.score);
 export const tied = room => { const m = Math.max(...room.players.map(p => p.score)); return m > 0 ? room.players.filter(p => p.score === m) : []; };   // quien gana, o quienes empatan arriba
-export function setOpt(room, k, v) { const o = OPCIONES.find(q => q.k === k); if (room.phase !== 'lobby' || !o || !okOpt(o, v)) return false; room.opts[k] = v; return true; }
+export function setOpt(room, k, v) { if (k === 'dep') { if (room.phase !== 'lobby' || !J.sanoDep(v)) return false; room.opts.dep = [...v]; return true; } const o = OPCIONES.find(q => q.k === k); if (room.phase !== 'lobby' || !o || !okOpt(o, v)) return false; room.opts[k] = v; return true; }
 
 // el aspecto de alguien: el color solo si está libre; lo que no valga se ignora
 export function viste(room, p, a) { if (!a || typeof a !== 'object') return; if (COLORS.includes(a.color) && !room.players.some(q => q !== p && q.color === a.color)) p.color = a.color; ponAspecto(p, a); }
@@ -61,7 +61,7 @@ export function destacados(room) {
 }
 // lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala
 export function sane(r) {
-  return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && !!r.opts && OPCIONES.every(o => okOpt(o, r.opts[o.k])) && [r.left, r.term, r.rev, r.round, r.time, r.after].every(Number.isFinite)
+  return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && !!r.opts && OPCIONES.every(o => okOpt(o, r.opts[o.k])) && J.sanoDep(r.opts.dep) && [r.left, r.term, r.rev, r.round, r.time, r.after].every(Number.isFinite)
     && Array.isArray(r.players) && r.players.length <= MAX && r.players.every(p => p && typeof p.id === 'string' && /^[\w-]{1,24}$/.test(p.id) && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && sanoAspecto(p) && Number.isFinite(p.score) && Number.isFinite(p.wins))
     && (r.g === null ? r.phase === 'lobby' : !!r.g && typeof r.g === 'object' && J.sana(r.g));
 }

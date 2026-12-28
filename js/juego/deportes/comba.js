@@ -19,4 +19,4 @@ export function bot(m, id, T, rnd) {
   if (rnd() < .008 + k * .0045) return null; return { te: m.tk[k] - .23 + (rnd() - .5) * .12 };
 }
 const N = Number.isFinite;
-export const sana = m => [m.T0, m.k, m.n].every(N) && Array.isArray(m.seg) && Array.isArray(m.tk) && m.tk.length < 90 && m.tk.every(N) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.k, b.v, b.vk, b.i].every(N) && Array.isArray(b.s) && b.s.length <= 3 && b.s.every(N); });
+export const sana = m => [m.T0, m.k, m.n].every(N) && Array.isArray(m.seg) && Array.isArray(m.tk) && m.tk.length < 340 && m.tk.every(N) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.k, b.v, b.vk, b.i].every(N) && Array.isArray(b.s) && b.s.length <= 3 && b.s.every(N); });
