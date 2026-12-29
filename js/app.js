@@ -18,7 +18,7 @@ import { createEditor } from './editor.js';
 const $ = i => document.getElementById(i), S = Room.S, Q = new URLSearchParams(location.search), body = document.body;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), say = (() => { let t; return m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('on'), 3200); }; })();
 const buzz = p => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(p); };
-const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34) => { const d = document.createElement('div'); d.innerHTML = `${rico(big)}<small>${rico(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; for (const o of [...$('pop').children]) if (!o.classList.contains('face') && Math.abs(parseFloat(o.style.top) - y) < 90) o.remove(); $('pop').append(d); setTimeout(() => d.remove(), 1200); };
+const pop = (big, sub = '', x = innerWidth / 2, y = innerHeight * .34, seg = 1.15) => { const d = document.createElement('div'); d.innerHTML = `${rico(big)}<small>${rico(sub)}</small>`; d.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px'; d.style.top = y + 'px'; d.style.animationDuration = seg + 's'; for (const o of [...$('pop').children]) if (!o.classList.contains('face') && Math.abs(parseFloat(o.style.top) - y) < 90) o.remove(); $('pop').append(d); setTimeout(() => d.remove(), seg * 1000 + 50); };
 
 const sc = createScene($('c'));
 let view = 'home', phase = '', secs = -1;

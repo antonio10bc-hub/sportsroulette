@@ -23,7 +23,7 @@ export const finales = room => room.opts.dep.slice(NORMALES), rueda = L => [L[0]
 export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
 // SORPRESAS: desde la ronda 2, una ruleta pequeña de dos gajos dice si el partido es normal o lleva un cambio. La final lo lleva siempre, así que ahí no se gira
 export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf', 'penaltis', 'curling'], niebla: ['arco', 'golf'], canasta: ['baloncesto'], bailones: ['bolos'], llamas: ['tenis'], luna: ['padel'], voladora: ['arco'], loco: ['baloncesto'], volcan: ['golf'], hielo: ['bolos', 'golf', 'vallas'], fuego: ['comba'], noche: ['tenis', 'padel'], porteria: ['penaltis'], pollo: ['martillo'], goma: ['curling'], fantasma: ['beisbol'], pesas: ['halterofilia'], avalancha: ['eslalon'], furioso: ['toro'], caen: ['escalada'] }, TOCA = .5;
-export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !g.ult, duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : 0);
+export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !g.ult, duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : g.ult ? DUR.ult : 0);
 const sorpresa = (d, rnd, fijo) => { if (!fijo && rnd() >= TOCA) return ''; const L = Object.keys(SORPRESAS).filter(s => SORPRESAS[s].includes(d)); return L[rnd() * L.length | 0]; };
 function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie', bailones: 'bai', llamas: 'lla', luna: 'lun', voladora: 'ala', loco: 'loc', volcan: 'vol', porteria: 'pgr', pollo: 'pol', goma: 'gom', fantasma: 'fan', pesas: 'viv', avalancha: 'ava', furioso: 'fur', caen: 'cae' }[P.s]; if (k) m[k] = 1; return m; }
 // PREMIO de un partido: [quien gana, el segundo]. La última ronda vale el doble, para que se pueda remontar
@@ -35,7 +35,7 @@ export const OPCIONES = [
   { k: 'duracion', t: 'Segundos por ronda', valores: [40, 60], valor: 40, txt: v => v === 60 ? '1 min' : `${v} s`, otro: { min: 20, max: 180, u: 'segundos' } },
 ];
 export const duracion = () => 0;   // acaba por rondas, no por tiempo
-export const DUR = { ruleta: 6, mini: 4.3, duelo: 4.4, extra: 17, resultado: 7.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
+export const DUR = { ruleta: 8.4, mini: 4.5, ult: 1, duelo: 4.4, extra: 21, marcador: 4, resultado: 9.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // ult: más lectura en la ruleta de la final · marcador: lo que se queda el marcador al acabar el último partido · REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
 
 // EMPAREJAR: grupos de 2 o 3. Se prueban muchos repartos y se queda el que menos repite rival, deporte y trío
 export function tamanos(n, rnd = Math.random) { const o = []; for (let t = n % 2; t * 3 <= n; t += 2) if ((n - t * 3) % 2 === 0) o.push([...Array(t).fill(3), ...Array((n - t * 3) / 2).fill(2)]); return o[rnd() * o.length | 0]; }
@@ -84,7 +84,7 @@ export function tick(room, dt, rnd = Math.random) {
   else if (g.fase === 'duelo') { if (t >= DUR.duelo) { g.fase = 'partido'; g.ini = T; room.left = room.opts.duracion; for (const P of g.P) P.m = crea(P, T + .4, T + room.opts.duracion, rnd); return { ch: true }; } }
   else if (g.fase === 'partido') {
     let ch = false; room.left = Math.max(0, room.opts.duracion - t); for (const P of g.P) if (!P.m.fin && DEPORTES[P.d].tick(P.m, T, apuntar(g))) { ch = true; if (P.m.fin) P.m.f = T; }
-    if (t > room.opts.duracion + DUR.extra || g.P.every(P => P.m.fin && T > (P.m.f || 0) + 2)) { cierra(room, T); ch = true; } return { ch };
+    if (t > room.opts.duracion + DUR.extra || g.P.every(P => P.m.fin && T > (P.m.f || 0) + DUR.marcador)) { cierra(room, T); ch = true; } return { ch };
   } else if (g.n >= room.opts.rondas) { if (t >= DUR.resultado) return { fin: true }; }
   else if (t >= REPASO && (g.ya || !faltan(room).length)) { ronda(room, T, rnd); g.ya = 0; return { ch: true }; }
   return {};

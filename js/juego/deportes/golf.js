@@ -1,5 +1,5 @@
 // GOLF, sin pantalla. Tres hoyos: todos tiran a la vez al mismo green y puntúa quien se queda más cerca. Física de pasos fijos, igual en todos los móviles.
-export const TANDAS = 3, ABIERTO = 9.5, VER = 2.6, NADA = 9999, TEE = 9;
+export const TANDAS = 3, ABIERTO = 9.5, VER = 3.6, NADA = 9999, TEE = 9;
 export const GREEN = { x: 0, z: -5, r: 5.2 }, ARENA = [[3.4, -2.2, 1.3], [-3.6, -7.2, 1.25]];
 const HOYOS = [[0, -5], [-2.6, -3.6], [2.3, -7.6], [-1, -8], [3, -5], [.3, -2.6]], H = 1 / 120, R = .16;
 export const suelo = (x, z) => { if (x * x + (z - 9.6) ** 2 < 10) return 'tee'; for (const [a, b, r] of ARENA) if ((x - a) ** 2 + (z - b) ** 2 < r * r) return 'arena'; return (x - GREEN.x) ** 2 + (z - GREEN.z) ** 2 < GREEN.r ** 2 ? 'green' : 'agua'; };

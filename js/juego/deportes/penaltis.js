@@ -1,6 +1,6 @@
 // PENALTIS, sin pantalla. En cada tanda uno para y los demás chutan; todos eligen a la vez sin ver lo de los otros, así el retraso de la red no cuenta.
 import { F, ent, campana, mejores, tandas } from './util.js';
-export const ABIERTO = 4.6, ESPERA = .35, VUELO = .62, VER = 1.5, ALCANCE = [1.05, .85];
+export const ABIERTO = 4.6, ESPERA = .35, VUELO = .62, VER = 2.2, ALCANCE = [1.05, .85];
 export const porteria = m => m?.pgr ? { w: 3.9, h: 2.9 } : { w: 2.7, h: 2.2 };   // medio ancho y alto. pgr: portería gigante
 export const nuevo = (j, T, lim, rnd = Math.random) => ({ j, lim, oro: false, fin: false, gan: [], k: 0, tot: tandas(lim - T, 6.4, j.length), po: j[0], T0: T, cie: T + ABIERTO, v: 0, di: [Math.round((rnd() * 2 - 1) * 180), Math.round(60 + rnd() * 100)], b: Object.fromEntries(j.map(id => [id, { t: null, r: 0, pts: 0, no: false }])) });
 export const puntos = (m, id) => m.b[id]?.pts || 0;
