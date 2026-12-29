@@ -20,7 +20,7 @@ export function vistaHalterofilia({ mundo, ids, yo, jug, A, pop, buzz, act, s, h
     guia() { if (!m || !m.b[yo] || m.fin) return ['', '']; const c = C[yo]; if (T < c.stun) return ['', '']; if (Math.abs(c.q) > .5) return [c.q > 0 ? '¡Toca a la izquierda!' : '¡Toca a la derecha!', '']; return c.k < 2 ? ['Toca rápido para levantar', 'Cada toque sube el lado que tocas'] : ['', '']; },
     hud: () => m && !m.fin && m.b[yo] ? `<div class="sr-quedan medio"><b>${kg(C[yo].k)}</b> kg</div>${barra(Math.min(1, C[yo].h))}<div class="sr-nivel ${Math.abs(C[yo].q) > .5 ? 'mal' : ''}"><i style="left:${50 + Math.round(C[yo].q * 46)}%"></i></div>` : '',
     fuera: () => '',
-    gesto() { if (!corro() || T < C[yo].stun) return null; const l = Math.abs(C[yo].q) > .3 ? -Math.sign(C[yo].q) : Math.floor(T * 1.6) % 2 ? 1 : -1; return { k: 'toca', dur: .5, x: innerWidth * (.5 + l * .24), y: innerHeight * .72 }; },
+    gesto() { if (!corro() || T < C[yo].stun) return null; const l = Math.abs(C[yo].q) > .3 ? -Math.sign(C[yo].q) : Math.floor(T * 1.6) % 2 ? 1 : -1; return { k: 'toca', dur: .5, x: innerWidth * .5, y: innerHeight * .72, dos: [innerWidth * .26, innerWidth * .74], lado: Math.abs(C[yo].q) > .3 ? (l + 1) / 2 : undefined }; },
     estado: () => ({ d: 'halterofilia', vivo: corro() && T >= C[yo].stun, q: C[yo].q }),
     frame(dt, ahora) {
       T = ahora; mundo.animo += (.15 - mundo.animo) * Math.min(1, dt * .6); const me = C[yo];

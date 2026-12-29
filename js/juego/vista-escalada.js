@@ -28,7 +28,7 @@ export function vistaEscalada({ mundo, ids, yo, jug, A, pop, buzz, act, s, hecho
     guia() { if (!m || !m.b[yo] || m.fin || meta) return ['', '']; return C[yo].d < 8 ? ['Toca el lado de la presa', caen ? 'Si hay dos, la agrietada se cae' : 'Azul, izquierda; roja, derecha'] : ['', '']; },
     hud: () => m && !m.fin ? carrera(ids.filter(i => m.b[i]), yo, jug, i => C[i].d / META, m.b[yo] && !meta ? lugar : 0) : '',
     fuera: () => meta && T - meta > 1.2 ? `${lugar}.º en llegar: los demás aún suben` : '',
-    gesto() { if (!corro() || T < stun) return null; return { k: 'toca', dur: .45, x: innerWidth * (lado(m, C[yo].d) ? .74 : .26), y: innerHeight * .72 }; },
+    gesto() { if (!corro() || T < stun) return null; return { k: 'toca', dur: .45, x: innerWidth * .5, y: innerHeight * .72, dos: [innerWidth * .26, innerWidth * .74], lado: lado(m, C[yo].d) ? 1 : 0 }; },
     estado: () => ({ d: 'escalada', vivo: corro() && T >= stun, l: m && C[yo].d < META ? lado(m, C[yo].d) : 0 }),
     frame(dt, ahora) {
       T = ahora; if (corro() && (pend && T - envio > .28 || T - envio > 2)) manda();

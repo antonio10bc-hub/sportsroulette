@@ -32,7 +32,7 @@ export function vistaCurling({ mundo, ids, yo, jug, A, pop, buzz, act, s, hecho 
     guia() { if (!m || m.fin || !m.b[yo]) return ['', '']; if (!mio()) return [`Tira ${jug(m.de).name}`, '']; if (frotando()) return ['¡Frota de lado a lado!', 'Así llega más lejos']; return puedo() ? ['Desliza hacia la diana', m.S.length ? 'También puedes echar la de otro' : 'Suelta con la barra en lo verde'] : ['', '']; },
     hud: () => m && !m.fin ? `<div class="sr-quedan medio"><b>${Math.min(m.tot, m.k + 1)}</b> de ${m.tot}</div>` + (mio() && !sim ? barra(ap?.k || 0, true) : '') : '',
     fuera: () => '',
-    gesto() { const x = innerWidth / 2; if (frotando()) return { k: 'desliza', id: 'frota', x: x - innerWidth * .18, y: innerHeight * .72, dx: innerWidth * .36, dy: 0, urge: !fr.length }; return puedo() && !D ? { k: 'desliza', x, y: innerHeight * .76, dx: 0, dy: -innerHeight * LARGO * .6 } : null; },
+    gesto() { const x = innerWidth / 2; if (frotando()) return { k: 'desliza', id: 'frota', x: x - innerWidth * .18, y: innerHeight * .72, dx: innerWidth * .36, dy: 0, vaiven: true, urge: !fr.length }; return puedo() && !D ? { k: 'desliza', x, y: innerHeight * .76, dx: 0, dy: -innerHeight * LARGO * .6 } : null; },
     estado: () => ({ d: 'curling', listo: puedo(), frota: frotando() && sim.t > .4 }),
     frame(dt, ahora) {
       T = ahora; if (!m && !P.length) { P = [{ g: piedra(ids[0]), id: ids[0], x: 0, z: SALE }]; P[0].g.position.set(0, 0, SALE); }
