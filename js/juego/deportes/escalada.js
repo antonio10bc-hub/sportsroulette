@@ -10,5 +10,5 @@ export function jugada(m, id, a, T, apunta) {
   const b = m.b[id], d = a.d | 0; if (!b || b.m || m.fin || T < m.T0 - .2) return false; const c = Math.max(b.c, Math.min(99, a.c | 0)); if (c > b.c) apunta?.(id, 'resbalones', c - b.c); b.c = c;
   b.d = Math.max(b.d, Math.min(d, Math.floor((T - m.T0 + .9) * TOPE), META)); b.T = dos(T); if (b.d >= META) { b.m = Math.max(T - 1.2, Math.min(T, F(+a.te) ? +a.te : T)); return true; } return 'lento';
 }
-export function bot(m, id, T, rnd) { const b = m.b[id]; if (!b || b.m || m.fin || T < m.T0 + .4) return null; const dt = T - b.T, p = 1 / (2.9 + b.r * .9); if (dt < p * (.8 + rnd() * .5)) return null; return rnd() < .03 ? { d: b.d, c: b.c + 1, te: T } : { d: b.d + 1, c: b.c, te: T }; }
+export function bot(m, id, T, rnd, mal = 1) { const b = m.b[id]; if (!b || b.m || m.fin || T < m.T0 + .4) return null; const dt = T - b.T, p = (1 + (mal - 1) * .3) / (2.9 + b.r * .9); if (dt < p * (.8 + rnd() * .5)) return null; return rnd() < .03 * mal ? { d: b.d, c: b.c + 1, te: T } : { d: b.d + 1, c: b.c, te: T }; }
 export const sana = m => F(m.T0) && F(m.n) && Array.isArray(m.seg) && typeof m.r === 'string' && /^[01]{90}$/.test(m.r) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.d, b.T, b.m, b.c].every(F); });

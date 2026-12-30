@@ -25,7 +25,7 @@ test('tenis: solo golpea quien recibe y a su hora; si no llega, punto para el ot
   assert.ok(N.jugada(m, 'b', { n: m.v.n, fallo: true, te: 3 }, N.ideal(m.v) + .3)); assert.equal(m.pts.a, 1);
 });
 test('tenis a tres: a la derecha va a uno y a la izquierda al otro', () => { for (const [dx, a] of [[60, 'b'], [-60, 'c']]) { const m = N.nuevo(['a', 'b', 'c'], 0, 40); N.golpea(m, 'a', N.ideal(m.v), dx); assert.equal(m.v.a, a); assert.ok(Math.abs(m.v.x1) <= N.LADO); } });
-test('la sala no acepta estados con basura', () => { const r = sala(4), rnd = semilla(2); R.tick(r, 4, rnd); for (let i = 0; i < 150; i++) R.tick(r, .1, rnd); assert.equal(r.g.fase, 'partido'); for (const f of [g => { g.P[0].d = 'esgrima'; }, g => { g.P[0].j = [1, 2]; }, g => { g.fase = 'x'; }, g => { g.P[0].m = null; }, g => { g.ini = 'a'; }]) { const c = structuredClone(r); f(c.g); assert.ok(!R.sane(c)); } });
+test('la sala no acepta estados con basura', () => { const r = sala(4), rnd = semilla(2); R.tick(r, 4, rnd); for (let i = 0; i < 200; i++) R.tick(r, .1, rnd); assert.equal(r.g.fase, 'partido'); for (const f of [g => { g.P[0].d = 'esgrima'; }, g => { g.P[0].j = [1, 2]; }, g => { g.fase = 'x'; }, g => { g.P[0].m = null; }, g => { g.ini = 'a'; }]) { const c = structuredClone(r); f(c.g); assert.ok(!R.sane(c)); } });
 
 import * as Ar from '../js/juego/deportes/arco.js'; import * as Ba from '../js/juego/deportes/baloncesto.js'; import * as Go from '../js/juego/deportes/golf.js'; import * as Co from '../js/juego/deportes/comba.js'; import * as Va from '../js/juego/deportes/vallas.js';
 test('toca especial cada tres rondas y al final, con todos y con más puntos', () => {

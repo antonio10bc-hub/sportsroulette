@@ -1,6 +1,6 @@
 // TENIS en pantalla: tú siempre abajo. El muñeco corre solo; tú golpeas cuando el cuadro se cierra sobre la bola y apuntas con el gesto.
 import * as THREE from 'three';
-import { solid, bolaTenis, bolaFuego, sombra, muneco } from './voxel.js';
+import { solid, bola, bolaTenis, bolaFuego, sombra, muneco } from './voxel.js';
 import { marca } from './cabeza.js';
 import { golpea, ideal, ventana, vale, FINO } from './deportes/tenis.js';
 const clon = m => ({ ...m, j: [...m.j], pts: { ...m.pts }, x: { ...m.x }, v: { ...m.v } });
@@ -8,6 +8,8 @@ export const vistaPadel = o => vistaTenis({ ...o, padel: true });
 export function vistaTenis({ mundo, ids, yo, jug, A, pop, buzz, act, s: cambio, padel = false }) {
   const G = new THREE.Group(), n = ids.length, R = n === 3 ? 5.7 : padel ? 8 : 8.9, CRISTAL = n === 3 ? 7.7 : 10.5, C = {}; mundo.actores.add(G); let m = null, sigo = ids.includes(yo) ? yo : ids[0], T = 0, visto = 0, tarde = 0, llega = 0, avisado = 0, bloqueo = 0, puntoDe = 0, bote = 0, pared = 0, avisa = 0;
   const fuego = cambio === 'llamas', luna = cambio === 'luna', LLAMA = [0xffe27a, 0xff9a2e, 0xf0401f], b = solid(fuego ? bolaFuego() : bolaTenis()), sb = sombra(.26), aro = new THREE.Mesh(solid([[1.5, .16, .1, 0xffffff, 0, .67, 0], [1.5, .16, .1, 0xffffff, 0, -.67, 0], [.16, 1.5, .1, 0xffffff, .67, 0, 0], [.16, 1.5, .1, 0xffffff, -.67, 0, 0]]).geometry, new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })); aro.renderOrder = 9; aro.visible = false; b.visible = sb.visible = false; G.add(b, sb, aro);
+  // PELOTAS DE MENTIRA: salen con la buena y se abren en abanico. Solo se ven; la que cuenta es la amarilla
+  const falsas = cambio === 'senuelos' ? [[0xf0503c, -3.4], [0x4f9fe8, -1.8], [0xff7ab8, 1.8], [0xffffff, 3.4]].map(([c, d]) => { const q = solid(bola(.3, .1, () => c)); q.visible = false; G.add(q); return { q, d }; }) : [];
   for (const id of ids) { const u = muneco(id, jug(id).color, jug(id))[padel ? 'pala' : 'raqueta'](); G.add(u.G); C[id] = { u, x: -.62, vel: 5 }; }
   // asiento de cada uno visto desde el tuyo: [seno, coseno]
   const giro = id => { const k = (ids.indexOf(id) - ids.indexOf(sigo) + n) % n * Math.PI * 2 / n; return [Math.sin(k), Math.cos(k), k]; };
@@ -45,10 +47,11 @@ export function vistaTenis({ mundo, ids, yo, jug, A, pop, buzz, act, s: cambio, 
       T = ahora; mundo.animo += (.12 - mundo.animo) * Math.min(1, dt * .8); for (const id of ids) { const c = C[id], v = m?.v, voy = v && v.a === id && !m.hasta ? v.x1 : 0, q = voy - .62, d = q - c.x, paso = Math.min(Math.abs(d), (v?.a === id ? c.vel : 3.2) * dt); c.x += Math.sign(d) * paso; c.u.corre = Math.abs(d) > .06 ? 1 : 0; const [px, pz] = sitio(id, c.x), [, , k] = giro(id); c.u.G.position.x = px; c.u.G.position.z = pz; c.u.G.rotation.y = k + Math.PI + (c.u.corre ? -Math.sign(d) * .7 : 0); if (v?.a === id && !m.hasta && T > ideal(v) - .45 && T < ideal(v) && !c.u.gesto) c.u.gesto = 'arma'; if (c.u.gesto === 'arma' && v?.a !== id) c.u.gesto = ''; c.u.frame(dt); if (luna) c.u.G.position.y += Math.abs(Math.sin(T * 1.9 + ids.indexOf(id) * 1.3)) * (c.u.corre ? .6 : .3); }
       if (!m) return; if (!avisa && !m.fin && vale(m, T) > 1) { avisa = 1; mundo.destello(.3); A.turn(); }
       b.scale.setScalar(m.gig ? 2.1 : 1); const v = m.v, lag = tarde * Math.max(0, 1 - (T - llega) / (v.dur * .55)), p = m.fin ? null : donde(v, Math.min(T - lag, v.a !== yo && !m.hasta && !v.s ? ideal(v) + .12 : 1e9)); b.visible = sb.visible = !!p; if (p) { b.position.set(p[0], p[1], p[2]); b.rotation.x += dt * 9; sb.position.set(p[0], .03, p[2]); sb.scale.setScalar(Math.max(.5, 1.1 - p[1] * .12) * (m.gig ? 2 : 1)); if (v.p && p[3] > .7 && !pared) { pared = 1; A.cristal(); mundo.golpe(.15); mundo.chispas(p[0], p[1], p[2], 8, 2.4, [0xbfe6ff, 0xffffff], .1); } if (p[3] > (v.p ? .5 : .7) && !bote && !v.s) { bote = 1; A.bote(); if (m.gig) { mundo.golpe(.3); A.pisa(); } mundo.chispas(p[0], .1, p[2], m.gig ? 16 : 4, m.gig ? 4 : 1.6, 0xffffff, m.gig ? .17 : .09); } if (fuego && p[3] < 1.1 && Math.random() < dt * (28 + Math.min(8, m.pel) * 9)) mundo.chispas(p[0], p[1], p[2], 1, .5, LLAMA[Math.random() * 3 | 0], .17 + Math.min(8, m.pel) * .012); if (v.q === 1 && !v.s && p[3] < 1 && Math.random() < dt * 40) mundo.chispas(p[0], p[1], p[2], 1, .5, 0xffcf6e, .14); }
+      for (const [i, f] of falsas.entries()) { f.q.visible = !!p && !v.s; if (!f.q.visible) continue; const k = Math.min(1, p[3]), [sn, cs] = giro(v.a), lado = f.d * Math.sin(k * Math.PI * .62); f.q.position.set(p[0] + cs * lado, Math.max(.3, p[1] + Math.sin(k * Math.PI) * (i % 2 ? .9 : -.5)), p[2] - sn * lado); f.q.rotation.x = b.rotation.x; }
       if (cambio === 'noche') { const g = m.fin && C[m.gan[0]]?.u.G.position, q = g || p && { x: p[0], y: p[1], z: p[2] }; if (q) mundo.foco(q.x, q.y + (g ? 1 : 0), q.z); }
       const mia = v.a === yo && !m.hasta && !m.fin, f = ideal(v) - T; aro.visible = mia && f < (v.dur - (v.p ? .7 : 0)) * .85 && f > -ventana(m); if (aro.visible) { const q = donde(v, ideal(v)); aro.position.set(q[0], q[1], q[2]); aro.quaternion.copy(mundo.cam.quaternion); aro.scale.setScalar(.6 + Math.max(0, f) * 1.9); aro.material.color.setHex(Math.abs(f) < FINO ? 0x6dff6a : Math.abs(f) < ventana(m) ? 0xffcf6e : 0xffffff); }
       if (mia && !v.s && f < -ventana(m) - .03 && avisado !== v.n) { avisado = v.n; act({ n: v.n, fallo: true, te: T }); C[yo].u.haz('golpe'); A.aire(); }
     },
-    final(gan) { b.visible = sb.visible = aro.visible = false; for (const id of ids) C[id].u.haz(gan.includes(id) ? 'gana' : 'pierde'); mundo.animo = 1; },
+    final(gan) { b.visible = sb.visible = aro.visible = false; for (const f of falsas) f.q.visible = false; for (const id of ids) C[id].u.haz(gan.includes(id) ? 'gana' : 'pierde'); mundo.animo = 1; },
   };
 }

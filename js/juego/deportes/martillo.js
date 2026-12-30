@@ -16,5 +16,5 @@ export function tick(m, T) {
   m.oro = true; m.lim = T + ORO; for (const id of m.j) Object.assign(m.b[id], { ya: !g.includes(id), o: g.includes(id) ? -1 : -2, listo: T + .3 }); return true;
 }
 export const abierta = m => m.j.some(id => m.b[id].h.length < TIROS - 1), corta = m => { m.fin = true; m.gan = mejores(m.j, id => puntos(m, id)); };
-export function bot(m, id, T, rnd) { const b = m.b[id]; if (!b || b.ya || m.fin || T < b.listo + 3 || rnd() < .93) return null; return { v: 62 + rnd() * 36, a: campana(rnd) * 24 - desvio(m, b.h.length) * 12 }; }
+export function bot(m, id, T, rnd, mal = 1) { const b = m.b[id]; if (!b || b.ya || m.fin || T < b.listo + 3 || rnd() < .93) return null; return { v: 62 - (mal - 1) * 12 + rnd() * 36, a: campana(rnd) * 24 * mal - desvio(m, b.h.length) * 12 }; }
 export const sana = m => F(m.T0) && Array.isArray(m.vi) && m.vi.length === 4 && m.vi.every(F) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.m, b.listo, b.o].every(F) && Array.isArray(b.h) && b.h.length <= TIROS + 1 && b.h.every(h => Array.isArray(h) && h.length === 3 && h.every(F)); });

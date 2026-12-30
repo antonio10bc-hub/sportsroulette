@@ -13,9 +13,9 @@ export function jugada(m, id, a, T, apunta) {
 }
 export function tick(m, T) { if (m.fin) return false; const h = m.j.map(id => m.b[id].m).filter(Boolean); if (h.length < m.j.length && T < m.lim && !(h.length && T > Math.min(...h) + 7)) return false; corta(m); return true; }   // siete segundos después del primero, se para
 export function corta(m) { const L = orden(m); m.fin = true; m.gan = L.slice(0, 1); m.seg = m.n > 2 ? L.slice(1, 2) : []; }
-export function bot(m, id, T, rnd) {
+export function bot(m, id, T, rnd, mal = 1) {
   const b = m.b[id]; if (!b || b.m || m.fin || T < m.T0) return null; const dt = T - b.T; if (dt < .32) return null;
-  let v = b.v + (BASE + 1.6 + b.r * 2.6 + (rnd() - .5) * 1.6 - b.v) * Math.min(1, dt * (m.hie ? .9 : 1.6)), d = b.d + v * dt, c = b.c; VALLAS.forEach((h, i) => { if (h > b.d && h <= d && rnd() < .1) { if (c) v = 1.5; c |= 1 << i; } });
+  let v = b.v + (BASE + 1.6 - (mal - 1) * .9 + b.r * 2.6 + (rnd() - .5) * 1.6 - b.v) * Math.min(1, dt * (m.hie ? .9 : 1.6)), d = b.d + v * dt, c = b.c; VALLAS.forEach((h, i) => { if (h > b.d && h <= d && rnd() < .1 * mal) { if (c) v = 1.5; c |= 1 << i; } });
   return { d, v, c, te: T };
 }
 const N = Number.isFinite;

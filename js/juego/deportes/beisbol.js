@@ -15,5 +15,5 @@ export function tick(m, T) {
   const g = mejores(m.j, id => puntos(m, id)); if (g.length === 1) { m.fin = true; m.gan = g; return true; } m.oro = true; m.L.push([dos(T + 2.6), .85]); m.lim = T + 4; for (const id of m.j) m.b[id].o = g.includes(id) ? 9 : -2; return true;   // empate: una bola más y gana quien le dé más justo
 }
 export const corta = m => { m.fin = true; m.gan = mejores(m.j, id => puntos(m, id)); };
-export function bot(m, id, T, rnd) { const b = m.b[id], k = cual(m, T); if (!b || m.fin || b.o === -2 || k < 0 || k === b.q || T < m.L[k][0] - .1) return null; b.q = k; if (rnd() < .12) return null; return { k, te: m.L[k][0] + campana(rnd) * (m.fan ? .24 : .19) }; }
+export function bot(m, id, T, rnd, mal = 1) { const b = m.b[id], k = cual(m, T); if (!b || m.fin || b.o === -2 || k < 0 || k === b.q || T < m.L[k][0] - .1) return null; b.q = k; if (rnd() < .12 * mal) return null; return { k, te: m.L[k][0] + campana(rnd) * (m.fan ? .24 : .19) * mal }; }
 export const sana = m => F(m.T0) && Array.isArray(m.L) && m.L.length > 0 && m.L.length < 90 && m.L.every(l => Array.isArray(l) && l.length === 2 && l.every(F) && l[1] > 0) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.k, b.e, b.r, b.pts, b.o].every(F); });

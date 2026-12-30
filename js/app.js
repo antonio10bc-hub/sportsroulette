@@ -81,7 +81,7 @@ function render(r) {
     $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? R.MIN - seated.length > 1 ? `Faltan ${R.MIN - seated.length} jugadores` : 'Falta otro jugador' : '¡A jugar!';
     if (count && r.players.length !== count) r.players.length > count ? A.join(r.players.at(-1).bot) : A.leave(); if (r.players.length > count) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
   } else count = 0;
-  const bo = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join(''); if (bo !== boardKey) $('board').innerHTML = boardKey = bo;
+  const bo = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}${p.id === S.id ? ' (tú)' : ''}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join(''); if (bo !== boardKey) $('board').innerHTML = boardKey = bo;
   drawGame(); if (r.phase === 'play' && r.g) juego.state(r);
   if (r.phase === 'end') fin.pie();
 }

@@ -22,10 +22,10 @@ export const sanoDep = L => Array.isArray(L) && L.length === BASE.length && new 
 export const finales = room => room.opts.dep.slice(NORMALES), rueda = L => [L[0], L[1], L[2], 'especial', L[3], L[4], L[5], 'especial'];   // rueda: los gajos de la ruleta
 export const esEspecial = d => ESPECIALES.includes(d), tocaEspecial = (n, rondas) => n === rondas || n % 3 === 0 && n < rondas - 1;   // cada tres rondas y la última; juegan todos
 // SORPRESAS: desde la ronda 2, una ruleta pequeña de dos gajos dice si el partido es normal o lleva un cambio. La final lo lleva siempre, así que ahí no se gira
-export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], espejo: ['bolos', 'tenis', 'padel', 'arco', 'baloncesto', 'golf', 'penaltis', 'curling'], niebla: ['arco', 'golf'], canasta: ['baloncesto'], bailones: ['bolos'], llamas: ['tenis'], luna: ['padel'], voladora: ['arco'], loco: ['baloncesto'], volcan: ['golf'], hielo: ['bolos', 'golf', 'vallas'], fuego: ['comba'], noche: ['tenis', 'padel'], porteria: ['penaltis'], pollo: ['martillo'], goma: ['curling'], fantasma: ['beisbol'], pesas: ['halterofilia'], avalancha: ['eslalon'], furioso: ['toro'], caen: ['escalada'] }, TOCA = .5;
-export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !g.ult, duraRuleta = g => DUR.ruleta + (conMini(g) ? DUR.mini : g.ult ? DUR.ult : 0);
+export const SORPRESAS = { huracan: ['arco', 'golf'], gigante: ['bolos', 'tenis', 'padel'], monton: ['bolos'], senuelos: ['tenis', 'padel'], gorda: ['arco'], doble: ['baloncesto'], banderas: ['golf'], porterazo: ['penaltis'], setas: ['curling'], niebla: ['arco', 'golf'], canasta: ['baloncesto'], bailones: ['bolos'], llamas: ['tenis'], luna: ['padel'], voladora: ['arco'], loco: ['baloncesto'], volcan: ['golf'], hielo: ['bolos', 'golf', 'vallas'], fuego: ['comba'], noche: ['tenis', 'padel'], porteria: ['penaltis'], pollo: ['martillo'], goma: ['curling'], fantasma: ['beisbol'], pesas: ['halterofilia'], avalancha: ['eslalon'], furioso: ['toro'], caen: ['escalada'] }, TOCA = .5;
+export const conMini = g => g.n > 1 && !g.pr && !!g.P.length && !g.ult, duraRuleta = g => DUR.intro + DUR.ruleta + (conMini(g) ? DUR.mini : g.ult ? DUR.ult : 0);
 const sorpresa = (d, rnd, fijo) => { if (!fijo && rnd() >= TOCA) return ''; const L = Object.keys(SORPRESAS).filter(s => SORPRESAS[s].includes(d)); return L[rnd() * L.length | 0]; };
-function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie', bailones: 'bai', llamas: 'lla', luna: 'lun', voladora: 'ala', loco: 'loc', volcan: 'vol', porteria: 'pgr', pollo: 'pol', goma: 'gom', fantasma: 'fan', pesas: 'viv', avalancha: 'ava', furioso: 'fur', caen: 'cae' }[P.s]; if (k) m[k] = 1; return m; }
+function crea(P, T, lim, rnd) { const m = DEPORTES[P.d].nuevo(P.j, T, lim, rnd); if (P.s === 'huracan') m.vi = m.vi.map(v => +(v * 2.2).toFixed(2)); const k = { gigante: 'gig', niebla: 'nie', canasta: 'mov', hielo: 'hie', bailones: 'bai', llamas: 'lla', luna: 'lun', voladora: 'ala', loco: 'loc', volcan: 'vol', porteria: 'pgr', pollo: 'pol', goma: 'gom', fantasma: 'fan', pesas: 'viv', avalancha: 'ava', furioso: 'fur', caen: 'cae', monton: 'mon', senuelos: 'sen', gorda: 'gor', doble: 'dob', banderas: 'ban', porterazo: 'mur', setas: 'set' }[P.s]; if (k) m[k] = 1; if (m.mon) bolos.llena(m); return m; }
 // PREMIO de un partido: [quien gana, el segundo]. La última ronda vale el doble, para que se pueda remontar
 export const premio = (g, rondas, P) => { const k = g.n === rondas ? 2 : 1; return esEspecial(P.d) ? [2 * k, k] : [k, 0]; };
 export const MIN = 2, MAX = 20, CUENTA = 0;   // sin 3-2-1: antes de cada ronda ya se confirma
@@ -35,7 +35,7 @@ export const OPCIONES = [
   { k: 'duracion', t: 'Segundos por ronda', valores: [40, 60], valor: 40, txt: v => v === 60 ? '1 min' : `${v} s`, otro: { min: 20, max: 180, u: 'segundos' } },
 ];
 export const duracion = () => 0;   // acaba por rondas, no por tiempo
-export const DUR = { ruleta: 8.4, mini: 4.5, ult: 1, duelo: 4.4, extra: 21, marcador: 4, resultado: 9.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // ult: más lectura en la ruleta de la final · marcador: lo que se queda el marcador al acabar el último partido · REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
+export const DUR = { intro: 3.2, previa: 4.8, ruleta: 8.4, mini: 4.5, ult: 1, duelo: 8, extra: 21, marcador: 4, resultado: 9.6 }, FASES = ['listos', 'ruleta', 'duelo', 'partido', 'resultado'], REPASO = 3.4, PLANTON = 20;   // ult: más lectura en la ruleta de la final · marcador: lo que se queda el marcador al acabar el último partido · REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
 
 // EMPAREJAR: grupos de 2 o 3. Se prueban muchos repartos y se queda el que menos repite rival, deporte y trío
 export function tamanos(n, rnd = Math.random) { const o = []; for (let t = n % 2; t * 3 <= n; t += 2) if ((n - t * 3) % 2 === 0) o.push([...Array(t).fill(3), ...Array((n - t * 3) / 2).fill(2)]); return o[rnd() * o.length | 0]; }
@@ -97,11 +97,13 @@ export function accion(room, p, a) {
   if (a.ap !== undefined) { if (a.n !== g.n || !apostables(g, p.id, room.time).some(P => P.j.includes(a.ap))) return null; g.ap[p.id] = a.ap; return {}; }
   const P = g.fase === 'partido' && partidoDe(g, p.id); const o = P && DEPORTES[P.d].jugada(P.m, p.id, a, room.time, apuntar(g)); return !o ? null : o === 'lento' ? { lento: true } : {};
 }
+// CADA BOT TIENE SU NIVEL, distinto en cada partida: mal multiplica sus errores (1, muy bueno · 2,4, bastante torpe)
+export const torpeza = (id, semilla = 0) => { let h = 7 + semilla; for (const c of id) h = h * 31 + c.charCodeAt(0) >>> 0; return [1, 1.35, 1.8, 2.4][(h >>> 4) % 4]; };
 export function bot(room, p, rnd = Math.random) {
   const g = room.g, t = room.time - g.ini; if (espera(g) && g.n < room.opts.rondas && !g.ok.includes(p.id) && t > (g.fase === 'listos' ? .8 : REPASO) && rnd() < .09) return { a: { listo: 1, n: g.n, ...g.eli?.id === p.id && { d: finales(room)[rnd() * 2 | 0] } }, wait: .1 };
   if (g.fase === 'resultado' && t > 1 && t < 5 && rnd() < .006) { const gano = !!g.sube[p.id]; return { a: { emo: (gano ? [0, 4, 5] : [1, 2, 3])[rnd() * 3 | 0] }, wait: .1 }; }
   const P = g.fase === 'partido' && partidoDe(g, p.id); if (g.fase === 'partido' && (!P || P.m.fin) && rnd() < .02) { const L = apostables(g, p.id, room.time); if (L.length) { const j = L[rnd() * L.length | 0].j; return { a: { ap: j[rnd() * j.length | 0], n: g.n }, wait: .1 }; } }
-  return { a: P && !P.m.fin ? DEPORTES[P.d].bot(P.m, p.id, room.time, rnd) : null, wait: .1 };
+  return { a: P && !P.m.fin ? DEPORTES[P.d].bot(P.m, p.id, room.time, rnd, torpeza(p.id, room.round)) : null, wait: .1 };
 }
 export const entra = (room, id) => { ficha(room.g, id); };   // juega desde la ronda siguiente
 export function sale(room, id) {

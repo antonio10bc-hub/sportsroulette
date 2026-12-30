@@ -7,7 +7,7 @@ export const puntos = (m, id) => m.b[id]?.pts || 0;
 export function jugada(m, id, a, T) { const b = m.b[id]; if (!b || b.no || b.t || m.fin || m.v || T < m.T0 - .4 || T > m.cie + .4) return false; b.t = [ent(a.x, -600, 600), ent(a.y, 0, 500)]; return true; }
 export function manos(m) { const { w, h } = porteria(m), t = m.b[m.po]?.t || [0, 90]; return [ent(t[0], -w * 100, w * 100), ent(t[1], 40, h * 100)]; }   // dónde llega el portero
 // 0 no ha chutado · 1 gol · 2 parada · 3 fuera
-function acaba(m, t) { if (!t) return 0; const { w, h } = porteria(m), [x, y] = t; if (Math.abs(x) > w * 100 || y > h * 100) return 3; if (!m.j.includes(m.po)) return 1; const [a, b] = manos(m), p = (x - a) / 100 / ALCANCE[0], q = (y - b) / 100 / ALCANCE[1]; return p * p + q * q < 1 ? 2 : 1; }
+function acaba(m, t) { if (!t) return 0; const { w, h } = porteria(m), [x, y] = t; if (Math.abs(x) > w * 100 || y > h * 100) return 3; if (!m.j.includes(m.po)) return 1; const [a, b] = manos(m), k = m.mur ? 1.7 : 1, p = (x - a) / 100 / ALCANCE[0] / k, q = (y - b) / 100 / ALCANCE[1] / k; return p * p + q * q < 1 ? 2 : 1; }
 export const lejos = (m, id) => { const t = m.b[id]?.t; return t ? Math.round(Math.sqrt((t[0] - m.di[0]) ** 2 + (t[1] - m.di[1]) ** 2)) : 9999; };
 export function tick(m, T, apunta) {
   if (m.fin) return false; const L = m.j.filter(id => !m.b[id].no);
@@ -17,9 +17,9 @@ export function tick(m, T, apunta) {
   m.po = m.oro ? '' : m.j[m.k % m.j.length]; m.v = 0; m.T0 = T + .2; m.cie = m.T0 + ABIERTO; for (const id of m.j) Object.assign(m.b[id], { t: null, r: 0 }); return true;
 }
 export const abierta = m => m.k < m.tot - 1, corta = m => { m.fin = true; m.gan = mejores(m.j, id => puntos(m, id)); };
-export function bot(m, id, T, rnd) {
+export function bot(m, id, T, rnd, mal = 1) {
   const b = m.b[id]; if (!b || b.no || b.t || m.v || m.fin || T < m.T0 + .9 || rnd() < .92 && T < m.cie - .6) return null; const { w, h } = porteria(m), s = rnd() < .5 ? -1 : 1;
   if (m.oro) return { x: m.di[0] + campana(rnd) * 90, y: m.di[1] + campana(rnd) * 70 }; if (id === m.po) return { x: s * w * 100 * (.35 + rnd() * .5), y: 40 + rnd() * 110 };
-  return { x: s * w * 100 * (.25 + rnd() * .6) + campana(rnd) * 45, y: h * 100 * (.15 + rnd() * .65) + campana(rnd) * 40 };
+  return { x: s * w * 100 * (.25 + rnd() * .6) + campana(rnd) * 45 * mal, y: h * 100 * (.15 + rnd() * .65) + campana(rnd) * 40 * mal };
 }
 export const sana = m => [m.k, m.tot, m.T0, m.cie, m.v].every(F) && typeof m.po === 'string' && Array.isArray(m.di) && m.di.length === 2 && m.di.every(F) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && F(b.pts) && F(b.r) && (b.t === null || Array.isArray(b.t) && b.t.length === 2 && b.t.every(F)); }) && (!m.b[m.po]?.t || m.b[m.po].t.every(F));

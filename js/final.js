@@ -55,7 +55,7 @@ export function createFinal({ A, me, host, otra, sal, sure, buzz, postal, say })
     const r = v.room; v.foto ||= postal({ L: ranking(r), g: tied(r), datos: destacados(r) }).catch(() => null);   // se dibuja ya: al tocar tiene que estar lista
     $('f-foto').onclick = async () => { const f = await v?.foto; if (!f) return say('No se ha podido hacer la imagen'); try { await f.comparte(); } catch (e) { if (e?.name !== 'AbortError') f.baja(); } };
   }
-  const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}"><span class="pos">${place(L, p)}</span>${cab(p, g.includes(p) ? 'ficha' : '')}<span class="nom"><b>${esc(p.name)}</b><small>${esc(detalle(p, v.room))}</small></span><span class="pts">${p.score}</span></div>`;
+  const fila = (L, p, g) => `<div class="fila ${p.id === me() ? 'yo' : ''}" style="--c:${p.color}"><span class="pos">${place(L, p)}</span>${cab(p, g.includes(p) ? 'ficha' : '')}<span class="nom"><b>${esc(p.name)}${p.id === me() ? ' <var class="tu">(tú)</var>' : ''}</b><small>${esc(detalle(p, v.room))}</small></span><span class="pts">${p.score}</span></div>`;
   function empieza(room) {
     para(); const L = ranking(room), g = tied(room), datos = destacados(room), cuentas = resumen(room); v = { room, t0: performance.now() - room.after * 1000, i: 0, pie: false, h: '' };
     F.className = 'view' + (L.length > 6 ? ' muchos' : '');

@@ -30,10 +30,10 @@ export function tick(m, T, apunta) {
   return false;
 }
 export const corta = m => { const top = Math.max(...m.j.map(i => puntos(m, i))); m.fin = true; m.gan = m.j.filter(i => puntos(m, i) === top); };   // tope de tiempo
-export function bot(m, id, T, rnd) {
+export function bot(m, id, T, rnd, mal = 1) {
   const v = m.v; if (m.fin || m.hasta || !v || v.a !== id || T < ideal(v) - .1) return null; const w = ventana(m);
-  if (!v.s && rnd() < .05 + m.pel * .022 + (v.q === 1 ? .08 : 0) + Math.max(0, .9 - v.dur) * .5) return { n: v.n, fallo: true, te: T };
-  const e = (rnd() + rnd() - 1) * w * .8; return { n: v.n, te: Math.min(T + .4, ideal(v) + e), dx: (rnd() * 2 - 1) * 100 };
+  if (!v.s && rnd() < (.05 + m.pel * .022 + (v.q === 1 ? .08 : 0) + Math.max(0, .9 - v.dur) * .5) * mal) return { n: v.n, fallo: true, te: T };
+  const e = Math.max(-.95, Math.min(.95, (rnd() + rnd() - 1) * .8 * mal)) * w; return { n: v.n, te: Math.min(T + .4, ideal(v) + e), dx: (rnd() * 2 - 1) * 100 };
 }
 const F = Number.isFinite;
 export const sana = m => !!m.pts && !!m.x && m.j.every(i => F(m.pts[i]) && F(m.x[i])) && [m.sac, m.pel, m.n, m.hasta].every(F) && !!m.v && [m.v.n, m.v.x0, m.v.x1, m.v.T0, m.v.dur, m.v.q].every(F) && m.v.dur > 0 && typeof m.v.a === 'string' && typeof m.v.de === 'string';
