@@ -1,7 +1,7 @@
 // VÓXELES: cajas [ancho, alto, fondo, color, x, y, z, giroY] fundidas en una geometría (como en Pique), bolas y muñecos.
 import * as THREE from 'three';
 import { PIELES, aspecto } from './aspecto.js';
-import { pelo, gorro } from './gorros.js';
+import { pelo, barba, gorro } from './gorros.js';
 const BX = new THREE.BoxGeometry(1, 1, 1), BP = BX.attributes.position, BN = BX.attributes.normal, BI = BX.index.array, EJES = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
 const CARAS6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], cm = v => Math.round(v * 1000);
 // caras pegadas a otra igual: no se ven nunca, así que no se dibujan. En una ruleta de cuadros son dos de cada tres
@@ -32,8 +32,8 @@ export const bolo = () => boxGeo([[.26, .12, .26, 0xe8ecf2, 0, .06, 0], [.36, .3
 const GS = new THREE.MeshBasicMaterial({ color: 0x120c1e, transparent: true, opacity: .32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function sombra(r) { const m = new THREE.Mesh(boxGeo([[r * 2, .01, r * 1.2, 0, 0, 0, 0], [r * 1.2, .01, r * 2, 0, 0, 0, 0]]), GS); m.renderOrder = 1; return m; }
 
-// MUÑECO: mira a +z. El color es el del jugador; piel, peinado y sombrero los elige él (aspecto.js) o salen de su id
-export const cabeza = (c, { pi, pe, so }) => { const piel = parseInt(PIELES[pi].slice(1), 16); return [[.74, .66, .66, piel, 0, .36, 0], ...pelo(pe, so, c), ...gorro(so, c), [.12, .18, .05, 0x2a1c12, -.17, .36, .33], [.12, .18, .05, 0x2a1c12, .17, .36, .33], [.05, .06, .06, 0xffffff, -.15, .41, .335], [.05, .06, .06, 0xffffff, .19, .41, .335], [.2, .06, .05, 0xa8452f, 0, .16, .33]]; };
+// MUÑECO: mira a +z. El color es el del jugador; piel, peinado, barba y sombrero los elige él (aspecto.js) o salen de su id
+export const cabeza = (c, { pi, pe, ba, so }) => { const piel = parseInt(PIELES[pi].slice(1), 16); return [[.74, .66, .66, piel, 0, .36, 0], ...pelo(pe, so, c), ...barba(ba, pe), ...gorro(so, c), [.12, .18, .05, 0x2a1c12, -.17, .36, .33], [.12, .18, .05, 0x2a1c12, .17, .36, .33], [.05, .06, .06, 0xffffff, -.15, .41, .335], [.05, .06, .06, 0xffffff, .19, .41, .335], [.2, .06, .05, 0xa8452f, 0, .16, .33]]; };
 export function muneco(id, color, asp) {
   const c = parseInt(color.slice(1), 16), a = aspecto({ ...asp, id }), piel = parseInt(PIELES[a.pi].slice(1), 16), osc = mezcla(c, .72), G = new THREE.Group(), cu = new THREE.Group(); G.add(cu);
   const parte = (L, x, y, z, p = cu) => { const g = new THREE.Group(); g.position.set(x, y, z); g.add(solid(L)); p.add(g); return g; };

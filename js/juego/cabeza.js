@@ -18,7 +18,7 @@ function dibuja(p, a) {
   const s = lienzo(), sg = s.getContext('2d'), k = lienzo(), g = k.getContext('2d'); sg.drawImage(gl.domElement, 0, 0); g.drawImage(s, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = TINTA; sg.fillRect(0, 0, L, L); g.globalCompositeOperation = 'destination-over'; for (let i = 0; i < 16; i++) g.drawImage(s, Math.cos(i * Math.PI / 8) * (M - 1), Math.sin(i * Math.PI / 8) * (M - 1)); return k;
 }
 const clave = p => {   // '' si no se puede dibujar: entonces sale solo el nombre
-  const a = aspecto(p), k = `${p.color.slice(1)}-${a.pi}-${a.pe}-${a.so}`; if (hechas.has(k)) return k; if (fallos > 2) return '';
+  const a = aspecto(p), k = `${p.color.slice(1)}-${a.pi}-${a.pe}-${a.ba}-${a.so}`; if (hechas.has(k)) return k; if (fallos > 2) return '';
   try { const c = dibuja(p, a); if (!hoja) { const e = document.createElement('style'); document.head.append(e); hoja = e.sheet; } hoja.insertRule(`.k-${k}{background-image:url(${c.toDataURL()})}`, hoja.cssRules.length); hechas.set(k, c); return k; } catch (e) { fallos++; console.warn('Sin cabeza:', e); return ''; }
 };
 const etiqueta = (k, c = '') => `<cara-yo class="k-${k} ${c}" aria-hidden="true"></cara-yo>`;
@@ -26,5 +26,5 @@ export const cab = (p, c) => { const k = clave(p); return k && etiqueta(k, c); }
 const pega = (h, n) => h ? n.replace(/^(&#\d+;|.)/u, `<quien-es>${h}$1</quien-es>`) : n;   // la cabeza no se separa de la primera letra al cambiar de línea
 export const conCab = p => pega(cab(p), esc(p.name));                                                         // HTML: cabeza y nombre
 export const marca = p => { const k = clave(p); return (k && `\u0001${k}\u0002`) + p.name; };            // texto: hay que sacarlo con rico()
-export const rico = t => esc(t).replace(/\u0001([\da-f]{6}-\d+-\d+-\d+)\u0002(&#\d+;|.)/gu, (_, k, c) => pega(etiqueta(k), c));
+export const rico = t => esc(t).replace(/\u0001([\da-f]{6}-\d+-\d+-\d+-\d+)\u0002(&#\d+;|.)/gu, (_, k, c) => pega(etiqueta(k), c));
 export const lienzoDe = p => hechas.get(clave(p)) || null;                                               // para la postal

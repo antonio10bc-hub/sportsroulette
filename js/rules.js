@@ -4,7 +4,8 @@ import * as J from './juego/reglas.js';
 import { ponAspecto, sanoAspecto } from './juego/aspecto.js';
 export const { MIN, MAX, OPCIONES } = J;
 export const COLORS = ['#ff6b57', '#4f9fe8', '#ffcf6e', '#7cc56c', '#b78af0', '#ff9ec4', '#3fc4b4', '#ff9a3c', '#a8b4c4', '#c98a5a',
-  '#d4e157', '#8c9eff', '#f48fb1', '#80deea', '#bcaaa4', '#ffab91', '#aed581', '#ce93d8', '#ffe082', '#90a4ae'];
+  '#d4e157', '#8c9eff', '#f48fb1', '#80deea', '#bcaaa4', '#ffab91', '#aed581', '#ce93d8', '#ffe082', '#90a4ae',
+  '#ec6fd0', '#8fe3b8', '#bfae4a', '#ece6da'];
 if (MAX > COLORS.length) throw new Error('Faltan colores para tantos jugadores');
 const CUENTA = J.CUENTA ?? 3.6;
 

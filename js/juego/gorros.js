@@ -1,8 +1,9 @@
-// PEINADOS Y SOMBREROS del muñeco, traídos de Maleza (tools/arte/modelos.js). Se escriben en cuadros de su cabeza, de 16 × 15 × 15 con el origen en
+// PEINADOS, BARBAS Y SOMBREROS del muñeco. Los primeros peinados y los sombreros, traídos de Maleza (tools/arte/modelos.js). Se escriben en cuadros de su cabeza, de 16 × 15 × 15 con el origen en
 // la barbilla, y aquí se pasan a las cajas de voxel.js. c es el color del jugador.
 const SX = .04625, SY = .044, Y0 = .03;
 const tono = (c, k) => { const f = s => Math.max(0, Math.min(255, Math.round((c >> s & 255) * k))); return f(16) << 16 | f(8) << 8 | f(0); };
-const BLANCO = 0xfff6e6, ORO = 0xf7c23c, PAJA = 0xf6d482, CUERO = 0xb9784a, OJO = 0x2b1b17, NEGRO = 0x3a3344, GRIS = 0x7f95ad, ROSA = 0xe8629f, PATO = 0xffd23c, PELO = [0x7a4526, 0xa5622f, 0x3a2418, 0xec7c2e];
+const BLANCO = 0xfff6e6, ORO = 0xf7c23c, PAJA = 0xf6d482, CUERO = 0xb9784a, OJO = 0x2b1b17, NEGRO = 0x3a3344, GRIS = 0x7f95ad, ROSA = 0xe8629f, PATO = 0xffd23c, RUBIO = 0xf2c14e,
+  PELO = [0x7a4526, 0xa5622f, 0x3a2418, 0xec7c2e, 0x3a2418, RUBIO, 0x3a2418, 0x4a2c1c, RUBIO, 0xa5622f, 0xec7c2e, 0x5a3420];   // uno por peinado; la barba va del mismo color
 const caja = ([a, b, d, e, f, g, col], k = 1) => [(e - a + 1) * SX * k, (f - b + 1) * SY, (g - d + 1) * SY * k, col, (a + e + 1) / 2 * SX * k, Y0 + (b + f + 1) / 2 * SY, (d + g) / 2 * SY * k];
 const par = (a, b, d, e, f, g, col) => [[a, b, d, e, f, g, col], [-1 - e, b, d, -1 - a, f, g, col]];   // lo mismo a los dos lados
 const t = (w, y0, y1, h, col) => [-w, y0, -h, w - 1, y1, h - 1, col];   // centrada en la cabeza
@@ -11,6 +12,28 @@ const PEINADOS = [
   c => par(-10, -3, -8, -7, 13, 0, PELO[1]),
   c => [[-10, 11, -9, 9, 19, 5, PELO[2]], [-7, 20, -7, 6, 21, 4, PELO[2]], [-10, 5, -10, 9, 12, -5, PELO[2]]],
   c => [...par(-14, 4, -4, -10, 11, 2, PELO[3]), ...par(-10, 9, -3, -9, 12, 1, c)],
+  c => [[-5, 17, -7, 4, 19, 1, c], [-4, 19, -6, 3, 24, 0, PELO[4]]],   // moño
+  c => [[-3, 13, -12, 2, 16, -9, c], [-3, 7, -13, 2, 13, -10, PELO[5]], [-2, 2, -14, 1, 7, -11, PELO[5]]],   // cola
+  () => [[-8, 17, -2, 7, 21, 9, PELO[6]], [-6, 22, 2, 5, 23, 10, PELO[6]]],   // tupé
+  () => [[-12, 12, -11, 11, 21, 6, PELO[7]], [-10, 22, -9, 9, 25, 4, PELO[7]], [-11, 5, -11, 10, 12, -6, PELO[7]]],   // afro
+  () => [-8, -2, 4].flatMap(x => [-7, -1, 5].flatMap(z => [[x, 17, z, x + 3, 20, z + 2, PELO[8]], [x + 1, 21, z + 1, x + 2, 23, z + 1, PELO[8]]])),   // pinchos
+  () => [[-10, 11, -9, 9, 18, 9, PELO[9]], ...par(-10, 6, -9, -9, 11, 2, PELO[9]), [-9, 5, -10, 8, 11, -7, PELO[9]]],   // tazón
+  c => [...[[-11, 10], [-12, 7], [-11, 4], [-12, 1]].flatMap(([x, y]) => par(x, y, -3, x + 2, y + 2, 1, PELO[10])), ...par(-11, -1, -2, -10, 0, 0, c), ...par(-11, -3, -3, -10, -2, 1, PELO[10])],   // trenzas
+  () => [],   // calvo
+];
+const CALVO = 11;
+// la barba deja la boca a la vista (entre las alturas 2 y 3, por el centro)
+const bigote = k => [[-4, 4, 8, 3, 4, 8, k]];
+const corta = k => [[-7, -1, 4, 6, 1, 8, k], ...par(-9, 0, 0, -9, 6, 8, k), ...par(-8, 1, 8, -6, 5, 8, k), ...par(-5, 2, 8, -4, 3, 8, k), ...bigote(k)];
+const VELLO = [
+  () => [],
+  corta,
+  k => [...corta(k), [-6, -5, 6, 5, -1, 9, k], [-4, -8, 6, 3, -6, 9, k], [-2, -10, 7, 1, -9, 8, k]],   // larga
+  k => [[-3, -1, 8, 2, 1, 8, k], [-2, -3, 7, 1, -1, 9, k]],   // perilla
+  k => [...bigote(k), ...par(-6, 5, 8, -5, 5, 8, k)],
+  k => [[-6, 4, 8, 5, 4, 9, k], ...par(-6, 0, 8, -5, 3, 8, k)],   // mostacho caído
+  k => [...bigote(k), [-4, 0, 8, 3, 1, 8, k], ...par(-4, 2, 8, -4, 3, 8, k)],   // candado
+  k => [...par(-9, 3, 0, -9, 12, 6, k), ...par(-9, 3, 7, -7, 6, 8, k)],   // patillas
 ];
 const FLOR = [0xffffff, 0xf08a3a, ORO, 0xf0789a, 0x9a7ae0];
 const MODELOS = [   // [desde qué altura tapa el pelo, cajas]
@@ -41,5 +64,6 @@ const MODELOS = [   // [desde qué altura tapa el pelo, cajas]
   [13, () => [t(12, 13, 14, 12, 0x6fc8ec), [-9, 15, -9, 8, 21, 8, PATO], [-5, 22, -1, 4, 30, 8, PATO], [-3, 23, 9, 2, 25, 13, 0xf08a3a], ...par(-4, 27, 9, -3, 28, 9, OJO), [-4, 19, -14, 3, 25, -10, PATO], ...par(-11, 16, -6, -10, 20, 4, tono(PATO, .9))]],   // pato de goma en su charco
 ];
 export const gorro = (so, c) => MODELOS[so][1](c).map(q => caja(q, 1.015));   // un pelo más grande que la cabeza, para que no se pisen las caras
+export const barba = (ba, pe) => VELLO[ba](PELO[pe]).map(q => caja(q));   // va en la cara: ningún sombrero la tapa
 // el pelo que asomaría por encima del sombrero se corta donde empieza
-export const pelo = (pe, so, c) => { const top = MODELOS[so][0] - 1; return [[-9, 13, -8, 8, 17, 8, PELO[pe]], [-9, 5, -9, 8, 17, -6, PELO[pe]], ...PEINADOS[pe](c)].filter(q => q[1] <= top).map(q => caja([...q.slice(0, 4), Math.min(q[4], top), ...q.slice(5)])); };
+export const pelo = (pe, so, c) => { const top = MODELOS[so][0] - 1; return [...pe === CALVO ? [] : [[-9, 13, -8, 8, 17, 8, PELO[pe]], [-9, 5, -9, 8, 17, -6, PELO[pe]]], ...PEINADOS[pe](c)].filter(q => q[1] <= top).map(q => caja([...q.slice(0, 4), Math.min(q[4], top), ...q.slice(5)])); };
