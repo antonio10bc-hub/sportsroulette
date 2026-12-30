@@ -1,6 +1,6 @@
 # Sports Roulette
 
-Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.vercel.app/): comparte sala, estilo y sonidos con los demás.
+Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.es/): comparte sala, estilo y sonidos con los demás.
 
 ## Probar
 - `npm run dev` y abre `http://localhost:8137`. En `sim.html` hay varios móviles en la misma sala sin internet, con botones para saltar de fase, de ronda o al final (`?n=6`, `&bots`, `&net=mqtt` para los servidores de verdad).
@@ -29,7 +29,7 @@ Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es 
 - Cada bola se calcula igual en todos los móviles; por la red solo viaja la jugada.
 
 ## Fases
-1. Hecha: base, bolos y tenis. 2. Hecha: tiro con arco, baloncesto, golf, pádel, comba gigante y vallas. 3. Hecha: caras, música, icono, ayuda y móviles flojos. Publicado en https://sports-roulette.vercel.app. Pendiente: probar entre móviles reales.
+1. Hecha: base, bolos y tenis. 2. Hecha: tiro con arco, baloncesto, golf, pádel, comba gigante y vallas. 3. Hecha: caras, música, icono, ayuda y móviles flojos. Publicado en https://sportsroulette.fun. Pendiente: probar entre móviles reales.
 
 ## Dónde está cada cosa
 - **Lo propio de este juego:** `js/juego/` (`reglas`, `pantalla`, `textos`, `fondo`, `piloto`), `css/juego.css`, `img/ayuda/`, `icons/`, `img/enlace.jpg` y los momentos de sonido al final de `js/audio.js`.
