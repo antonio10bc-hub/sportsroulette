@@ -23,6 +23,7 @@ import { OJO, TIC } from './dibujo.js';
 import { icono } from './iconos.js';
 import { cab, conCab, marca, rico } from './cabeza.js';
 import { NOMBRES, LEMAS, HAZ, SORPRESA, dice } from './textos.js';
+const FRENTE = ['tenis', 'padel', 'penaltis'];   // enfrentados: tú a un lado y el rival al otro, no hay confusión
 const VISTAS = { bolos: vistaBolos, tenis: vistaTenis, padel: vistaPadel, arco: vistaArco, baloncesto: vistaBaloncesto, golf: vistaGolf, comba: vistaComba, vallas: vistaVallas, penaltis: vistaPenaltis, martillo: vistaMartillo, curling: vistaCurling, beisbol: vistaBeisbol, halterofilia: vistaHalterofilia, eslalon: vistaEslalon, toro: vistaToro, escalada: vistaEscalada }, PROPIOS = ['vallas', 'penaltis', 'curling', 'halterofilia', 'eslalon', 'escalada'], TINTE = ['#ff5d8f', '#2fb5e8', '#8ed23f', '#ffb020', '#a06bff'], LEER = { golf: 2.6, penaltis: 2, martillo: 2, curling: 2 }, GIRO = [1, 4.4], RIVAL = [4.7, 6.2], MINI = [4.9, 6.9], quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // PROPIOS: avisan ellos de que ya sabes hacer el gesto; en los demás vale con mandar una jugada
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -124,11 +125,12 @@ export function createGame({ box: raiz, act, me, A, pop, buzz, S, otroDep }) {
       mundo.mira(...vista.camara(t < DUR.duelo - 1 ? 'cara' : 'juego'));
     },
     partido(dt, t, T) {
+      if (mio && vista) vista.C[me()]?.u.marca(!FRENTE.includes(P.d) && !P.m?.fin);   // el reborde, solo cuando hay otros a tu lado jugando a la vez
       ruleta.G.visible = false; if (!vista || !P) return; vista.G.visible = true; vista.G.position.y = 0; vista.frame(dt, T); mundo.mira(...vista.camara('juego')); marcador(); const m = P.m; const fuera = m && !m.fin ? mio ? vista.fuera?.() || '' : quien() : mio ? '' : m ? quien() : ''; mirando(fuera); apuesta(T); [dice.t, dice.s] = mio && !fuera ? vista.guia() : ['', ''];
       const ges = mio && !fuera && m && !m.fin ? vista.gesto() : null; if (mano.frame(P.d, ges, dt) && ges && !dice.t) dice.t = HAZ[ges.id ? `${P.d}:${ges.id}` : P.d];
       if (m?.fin) { if (!cierre) { cierre = T; vista.final(m.gan); if (mio) { const yo = m.gan.includes(me()); yo ? A.great() : A.bad(); } } const o = r.g.P.findIndex(p => p.m && !p.m.fin); if (o < 0 || o === r.g.P.indexOf(P)) { dice.t = ''; dice.s = ''; } else { dice.t = m.gan.includes(me()) ? '¡Has ganado!' : mio ? 'Has perdido' : ''; dice.s = 'Vamos a ver a los demás'; if (T - cierre > DUR.marcador && !mirar) { mirar = 1; elige(o); mio = false; monta(); vista.state(P.m); box.innerHTML = `<div class="sr-marco" style="--tin:${tinte()}"></div><ul class="sr-marc"></ul><div class="sr-hud"></div>`; firma = firmaH = viendo = ''; cierre = mirar = 0; } } }
     },
-    resultado(dt, t, T) { repaso?.frame(t); listos(t); invita(dt, t); if (!vista || !P) return; vista.frame(dt, T); const g = P.m?.gan?.[0], c = vista.C[g]?.u.G; if (c) { const a = c.rotation.y + Math.sin(t * .5) * .5, alto = innerHeight > innerWidth; mundo.mira(c.position.x + Math.sin(a) * 7, 3, c.position.z + Math.cos(a) * 7, c.position.x, alto ? .9 : 1, c.position.z, 3); } },
+    resultado(dt, t, T) { if (vista) vista.C[me()]?.u.marca(false); repaso?.frame(t); listos(t); invita(dt, t); if (!vista || !P) return; vista.frame(dt, T); const g = P.m?.gan?.[0], c = vista.C[g]?.u.G; if (c) { const a = c.rotation.y + Math.sin(t * .5) * .5, alto = innerHeight > innerWidth; mundo.mira(c.position.x + Math.sin(a) * 7, 3, c.position.z + Math.cos(a) * 7, c.position.x, alto ? .9 : 1, c.position.z, 3); } },
   };
   // el dedo
   const toque = k => e => { if (r?.g?.fase !== 'partido' || !mio || !vista) return; if (k !== 'mueve') mano.toca(k === 'baja'); if (k === 'baja') { try { raiz.setPointerCapture(e.pointerId); } catch {} } vista.toque(k, e.clientX, e.clientY, performance.now()); }; for (const [ev, k] of [['pointerdown', 'baja'], ['pointermove', 'mueve'], ['pointerup', 'sube'], ['pointercancel', 'sube']]) raiz.addEventListener(ev, toque(k));
