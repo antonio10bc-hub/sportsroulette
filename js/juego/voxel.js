@@ -32,27 +32,27 @@ export const bolo = () => boxGeo([[.26, .12, .26, 0xe8ecf2, 0, .06, 0], [.36, .3
 const GS = new THREE.MeshBasicMaterial({ color: 0x120c1e, transparent: true, opacity: .32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function sombra(r) { const m = new THREE.Mesh(boxGeo([[r * 2, .01, r * 1.2, 0, 0, 0, 0], [r * 1.2, .01, r * 2, 0, 0, 0, 0]]), GS); m.renderOrder = 1; return m; }
 
-// TU SEÑAL: una flechita que flota sobre tu cabeza y un aro a tus pies, para encontrarte de un vistazo sin tapar nada
-const ARO = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false });
-function senal() {
-  const L = [[.3, .12], [.22, .05], [.14, -.02], [.06, -.09]].map(([w, y]) => [w, .07, w, 0xffc400, 0, y, 0]), flecha = new THREE.Group();   // cuadrada: se ve igual desde cualquier lado; la tapa oscura la recorta contra el cielo
-  flecha.add(solid([...L, [.34, .03, .34, 0x2a1c12, 0, .17, 0]]));
-  const aro = new THREE.Mesh(boxGeo([[.7, .02, .08, 0, 0, 0, .5], [.7, .02, .08, 0, 0, 0, -.5], [.08, .02, .7, 0, .5, 0, 0], [.08, .02, .7, 0, -.5, 0, 0]]), ARO); aro.renderOrder = 2;
-  return { flecha, aro };
+// TU SEÑAL. Contorno blanco: una cáscara de cada caja, algo más grande y vista por dentro, así solo asoma por los bordes
+const BORDE = new THREE.MeshBasicMaterial({ color: 0xffffff }), GORDO = .07;
+function contorno(L) { const g = boxGeo(L.map(([w, h, d, c, x, y, z, ry]) => [w + GORDO, h + GORDO, d + GORDO, c, x, y, z, ry])), i = Array.from(g.index.array); for (let k = 0; k < i.length; k += 3) [i[k], i[k + 2]] = [i[k + 2], i[k]]; g.setIndex(i); return new THREE.Mesh(g, BORDE); }
+// y un foco de luz sobre ti al empezar la partida, que dura un segundo
+function luzTuya() {
+  const G = new THREE.Group(), M = [[1.25, .24, 0xfff6a0], [.95, .18, 0xffffff]].map(([w, o, c]) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }); m.userData.o = o; G.add(new THREE.Mesh(boxGeo([[w, 4.6, w, 0, 0, 2.3, 0]]), m)); return m; });
+  return { G, M };
 }
 
 // MUÑECO: mira a +z. El color es el del jugador; piel, peinado, barba y sombrero los elige él (aspecto.js) o salen de su id
 export const cabeza = (c, { pi, pe, ba, so }) => { const piel = parseInt(PIELES[pi].slice(1), 16); return [[.74, .66, .66, piel, 0, .36, 0], ...pelo(pe, so, c), ...barba(ba, pe), ...gorro(so, c), [.12, .18, .05, 0x2a1c12, -.17, .36, .33], [.12, .18, .05, 0x2a1c12, .17, .36, .33], [.05, .06, .06, 0xffffff, -.15, .41, .335], [.05, .06, .06, 0xffffff, .19, .41, .335], [.2, .06, .05, 0xa8452f, 0, .16, .33]]; };
 export function muneco(id, color, asp) {
   const c = parseInt(color.slice(1), 16), a = aspecto({ ...asp, id }), piel = parseInt(PIELES[a.pi].slice(1), 16), osc = mezcla(c, .72), G = new THREE.Group(), cu = new THREE.Group(); G.add(cu);
-  const parte = (L, x, y, z, p = cu) => { const g = new THREE.Group(); g.position.set(x, y, z); g.add(solid(L)); p.add(g); return g; };
+  const PARTES = [], parte = (L, x, y, z, p = cu) => { const g = new THREE.Group(); g.position.set(x, y, z); g.add(solid(L)); p.add(g); PARTES.push([g, L]); return g; };
   const pierna = s => parte([[.24, .3, .26, piel, 0, -.15, 0], [.27, .14, .4, 0xffffff, 0, -.37, .05], [.27, .05, .41, osc, 0, -.44, .05]], s * .17, .46, 0, G);
   const pi = pierna(-1), pd = pierna(1);
   parte([[.68, .5, .42, c, 0, .43, 0], [.7, .18, .44, osc, 0, .1, 0], [.7, .07, .44, 0xffffff, 0, .3, 0]], 0, .42, 0);
   const ca = parte(cabeza(c, a), 0, 1.1, 0);
   const brazo = s => parte([[.2, .22, .24, c, 0, -.06, 0], [.17, .3, .19, piel, 0, -.3, 0]], s * .44, 1.02, 0), bi = brazo(1), bd = brazo(-1);   // bd: la mano que juega
   const som = sombra(.42); som.position.y = .02; G.add(som);
-  let t = Math.random() * 6, corre = 0, mia = null;
+  let t = Math.random() * 6, corre = 0, foco = null, dura = 0;
   const o = { G, bd, bi, ca, cu, corre: 0, gesto: '', g: 0, mira: 0, fuerza: 0,
     raqueta() { bd.add(solid([[.07, .4, .07, 0x3a2418, 0, -.62, 0], [.1, .08, .1, c, 0, -.84, 0], [.5, .08, .07, c, 0, -.9, 0], [.5, .08, .07, c, 0, -1.42, 0], [.08, .56, .07, c, -.25, -1.16, 0], [.08, .56, .07, c, .25, -1.16, 0], [.42, .46, .03, 0xfff6e4, 0, -1.16, 0]])); return o; },
     pala() { bd.add(solid([[.08, .34, .08, 0x3a2418, 0, -.6, 0], [.44, .1, .1, c, 0, -.8, 0], [.6, .5, .1, c, 0, -1.1, 0], [.44, .1, .1, c, 0, -1.4, 0], [.1, .1, .12, 0xfff6e4, -.12, -1, 0], [.1, .1, .12, 0xfff6e4, .12, -1, 0], [.1, .1, .12, 0xfff6e4, 0, -1.2, 0]])); return o; },
@@ -61,7 +61,8 @@ export function muneco(id, color, asp) {
     bate() { bd.add(solid([[.1, .42, .1, 0x3a2418, 0, -.68, 0], [.14, .3, .14, 0xe0a860, 0, -1, 0], [.2, .62, .2, 0xe9b670, 0, -1.42, 0], [.21, .1, .21, c, 0, -1.2, 0]])); return o; },
     escoba() { bd.add(solid([[.07, 1.3, .07, 0xf2d08a, 0, -.95, 0], [.5, .14, .2, c, 0, -1.62, 0], [.46, .1, .16, 0xfff6e4, 0, -1.72, 0]])); return o; },
     esquis() { for (const p of [pi, pd]) p.add(solid([[.2, .06, 1.7, c, 0, -.47, .1], [.2, .12, .16, 0xffffff, 0, -.43, .95]])); for (const b of [bi, bd]) b.add(solid([[.05, 1, .05, 0x3a4256, 0, -.75, 0], [.18, .04, .18, 0xffffff, 0, -1.12, 0]])); return o; },
-    tuyo() { if (!mia) { mia = senal(); G.add(mia.flecha, mia.aro); } return o; },
+    tuyo() { if (!foco) { for (const [g, L] of PARTES) g.add(contorno(L)); foco = luzTuya(); foco.G.visible = false; G.add(foco.G); } return o; },
+    enfoca() { if (foco) dura = 1.25; },
     haz(k) { o.gesto = k; o.g = 0; },
     frame(dt) {
       t += dt; som.visible = !luz.sombras; corre += (o.corre - corre) * Math.min(1, dt * 12); const w = Math.sin(t * 13), c1 = Math.min(1, Math.abs(corre)); o.g += dt;
@@ -94,7 +95,7 @@ export function muneco(id, color, asp) {
       else if (o.gesto === 'trepa') { const f = o.fuerza; bi.rotation.set(f > 0 ? -2.9 : -1.7, 0, .15); bd.rotation.set(f > 0 ? -1.7 : -2.9, 0, -.15); pi.rotation.x = f > 0 ? -.2 : -.95; pd.rotation.x = f > 0 ? -.95 : -.2; }
       else if (o.gesto === 'saluda') { bd.rotation.set(0, 0, -2.5 - Math.sin(g * 11) * .35); if (g > 1.6) o.gesto = ''; }
       if (o.suelo) som.position.y = .02 - G.position.y;
-      if (mia) { mia.flecha.position.y = (o.gesto === 'pesa' ? 3.5 : 2.6) + Math.sin(t * 4) * .07; mia.aro.position.y = .03 - G.position.y; }
+      if (foco) { dura = Math.max(0, dura - dt); foco.G.visible = dura > 0; if (dura > 0) { const k = Math.min(1, dura / .25, (1.25 - dura) / .15 + .2); for (const m of foco.M) m.opacity = m.userData.o * k; foco.G.position.y = -G.position.y; } }
     } };
   return o;
 }
