@@ -35,7 +35,7 @@ export function createMundo(canvas) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), acabado(U)), ps = new THREE.Scene(), pc = new THREE.Camera(); quad.frustumCulled = false; ps.add(quad);
   let rt = null, hecho = -1;
   function calidad(X, H) { const q = CALIDAD[nivel]; if (hecho !== nivel) { hecho = nivel; rt?.dispose(); rt = new THREE.WebGLRenderTarget(X, H, { samples: q.muestras }); rt.depthTexture = new THREE.DepthTexture(X, H, THREE.UnsignedIntType); U.t.value = rt.texture; U.d.value = rt.depthTexture; U.rincon.value = q.rincon; U.fino.value = nivel < 2 ? 1 : 0; fino(nivel < 2); luz.sombras = sun.castShadow = !!q.sombra; if (q.sombra) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.sombra, q.sombra); } } else rt.setSize(X, H); }
-  const pos = new THREE.Vector3(0, 9, 17), mir = new THREE.Vector3(0, 1, 0), qp = pos.clone(), qm = mir.clone(), V = new THREE.Vector3(); let k = 3, tiembla = 0, gris = 0, truena = 0, cae = 0, densa = 0, noche = 0, nieva = false;
+  const pos = new THREE.Vector3(0, 9, 17), mir = new THREE.Vector3(0, 1, 0), qp = pos.clone(), qm = mir.clone(), V = new THREE.Vector3(); let k = 3, tiembla = 0, gris = 0, truena = 0, cae = 0, densa = 0, noche = 0, nieva = false, vuelta = 1;
   const suelta = g => g && (scene.remove(g), g.traverse(m => m.geometry?.dispose()));
   const api = {
     THREE, scene, cam, animo: .15, actores: new THREE.Group(), get campo() { return nombre; }, medida: [0, 0], get memoria() { return gl.info.memory.geometries; }, get nivel() { return nivel; }, apaga(v) { gris = v; },
@@ -48,9 +48,11 @@ export function createMundo(canvas) {
     resize() { const w = innerWidth, h = innerHeight, q = CALIDAD[nivel], H = Math.max(1, Math.round(Math.min(h * Math.min(q.dpr, devicePixelRatio || 1), q.alto))), X = Math.max(1, Math.round(H * w / h)); gl.setSize(X, H, false); calidad(X, H); U.px.value.set(1 / X, 1 / H); U.asp.value = w / h; cam.aspect = w / h; cam.fov = cam.aspect < .8 ? 62 : 46; U.foco.value = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.updateProjectionMatrix(); },
     // vacio(true): solo el suelo del campo. Al volver, las cosas brotan y llega el público
     vacio(v) { if (v === desnudo) return; desnudo = v; if (!v) { brota = 0; pub = 0; } },
+    // gira(true): pone lo que rodea al campo (gradas, árboles) al otro lado, para mirarlo desde detrás
+    gira(v) { vuelta = v ? -1 : 1; if (piezas) piezas.rotation.y = v ? Math.PI : 0; },
     // transforma el escenario. n: cuántos juegan; ya: sin animación
     pon(c, n = 2, ya = false) {
-      const id = c + n; if (id === nombre) return; nombre = id; const def = CAMPOS[c]; if (t0 < TRANSICION) fija(); de = a; a = vacio(); llena(a, def, n);
+      const id = c + n; if (id === nombre) return; nombre = id; vuelta = 1; const def = CAMPOS[c]; if (t0 < TRANSICION) fija(); de = a; a = vacio(); llena(a, def, n);
       for (let i = 0; i < N; i++) { const x = i % GX - GX / 2, z = (i / GX | 0) - GZ / 2; ola[i] = Math.min(OLA, Math.hypot(x, z) / 38 * OLA + (i * 7919 % 97) / 97 * .1); }
       suelta(viejas); viejas = piezas; piezas = solid(def.piezas(n)); piezas.scale.setScalar(0); scene.add(piezas); sitios = def.gente(n).slice(0, GEN); pub = 0; t0 = ya || quieto ? TRANSICION : 0; cambiado = true; if (t0) { suelta(viejas); viejas = null; }
       sitios.forEach((_, i) => gente.setColorAt(i, tc.setHex(publico(i)))); if (gente.instanceColor) gente.instanceColor.needsUpdate = true;
@@ -62,7 +64,7 @@ export function createMundo(canvas) {
       mide(); par++;
       if (cambiado) { t0 += dt; bloques(); if (t0 >= TRANSICION) { cambiado = false; suelta(viejas); viejas = null; } }
       U.flash.value = Math.max(0, U.flash.value - dt * 3); clima(dt); U.gris.value += (gris - U.gris.value) * Math.min(1, dt * 5);
-      pub = Math.min(1, pub + dt * (t0 > HUNDE + .3 ? 2 : 0)); caras.count = gente.count = desnudo ? 0 : Math.min(GEN, sitios.length); if (piezas && desnudo) piezas.visible = false; else if (piezas && brota < 1) { brota = Math.min(1, brota + dt / .55); const q = brota - 1; piezas.visible = true; piezas.scale.set(1, Math.max(.001, 1 + 2.7 * q * q * q + 1.7 * q * q), 1); } if (!nivel || par % (nivel * 2) === 0 || pub < 1) { sitios.forEach(([x, y, z], i) => { const an = api.animo; o.position.set(x, y + Math.max(0, Math.sin(t * (6 + i % 5) + i * 1.7)) * an * .5, z); o.rotation.set(0, Math.atan2(-x, -z), 0); o.scale.setScalar(pub * (.9 + i % 3 * .08) + .001); o.updateMatrix(); gente.setMatrixAt(i, o.matrix); }); gente.instanceMatrix.needsUpdate = true; }
+      pub = Math.min(1, pub + dt * (t0 > HUNDE + .3 ? 2 : 0)); caras.count = gente.count = desnudo ? 0 : Math.min(GEN, sitios.length); if (piezas && desnudo) piezas.visible = false; else if (piezas && brota < 1) { brota = Math.min(1, brota + dt / .55); const q = brota - 1; piezas.visible = true; piezas.scale.set(1, Math.max(.001, 1 + 2.7 * q * q * q + 1.7 * q * q), 1); } if (!nivel || par % (nivel * 2) === 0 || pub < 1) { sitios.forEach(([x, y, z], i) => { const an = api.animo; o.position.set(x * vuelta, y + Math.max(0, Math.sin(t * (6 + i % 5) + i * 1.7)) * an * .5, z * vuelta); o.rotation.set(0, Math.atan2(-x * vuelta, -z * vuelta), 0); o.scale.setScalar(pub * (.9 + i % 3 * .08) + .001); o.updateMatrix(); gente.setMatrixAt(i, o.matrix); }); gente.instanceMatrix.needsUpdate = true; }
       const f = 1 - Math.exp(-k * dt); pos.lerp(qp, f); mir.lerp(qm, f); tiembla = Math.max(0, tiembla - dt * 2.2); cam.position.copy(pos); if (tiembla) cam.position.add(V.set(Math.random() - .5, Math.random() - .5, 0).multiplyScalar(tiembla * .5)); cam.lookAt(mir); cam.updateMatrixWorld();
       // relleno: sale de la cámara y crece cuando el sol queda enfrente (celebraciones), para que las caras nunca estén a contraluz
       V.copy(cam.position).sub(mir).setY(0).normalize(); relleno.position.copy(cam.position); relleno.target.position.copy(mir); relleno.intensity = .3 + .9 * Math.min(1, Math.max(0, .5 - (V.x * -.6 + V.z * .8)));

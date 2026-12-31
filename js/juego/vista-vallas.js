@@ -4,7 +4,7 @@ import { solid, muneco } from './voxel.js';
 import { cab } from './cabeza.js';
 import { ARRIBA, vida } from './comun.js';
 import { META, VALLAS, BASE, TOPE, firme, AIRE, ALTO, libra, orden } from './deportes/vallas.js';
-const ZY = 4.6, LEJOS = -13.4, CERCA = 13, CALLE = 1.3;
+const ZY = 4.6, LEJOS = -13.4, CERCA = 13, CALLE = 1.3, CERCAV = .95;   // CERCAV: a cuántos segundos de la valla avisa de que hay que saltar
 export function vistaVallas({ mundo, ids, yo, jug, A, pop, buzz, act, hecho }) {
   const G = new THREE.Group(), n = ids.length, C = {}, W = n * .65; mundo.actores.add(G); let m = null, sigo = ids.includes(yo) ? yo : ids[0], T = 0, w = 0, stun = 0, envio = 0, D = null, falla = 0, meta = 0, fin = false, lugar = 0, paso = 0, veo = 0, queda = 1;
   const cen = (n - 1) / 2, L = [...ids].sort((a, b) => (b === yo) - (a === yo)), sitio = i => { const c = Math.floor(cen), k = i % 2 ? c + (i + 1) / 2 : c - i / 2; return (((k % n) + n) % n - cen) * CALLE; };   // tú, en la calle del medio
@@ -22,10 +22,10 @@ export function vistaVallas({ mundo, ids, yo, jug, A, pop, buzz, act, hecho }) {
     puntos: () => '', turno: () => -1,
     toque(k, x, y) { if (!corro()) return; if (k === 'baja') { D = [x, y]; if (T > stun) { w = Math.min(TOPE, w + firme(m.hie).toque); if (++paso % 2) A.paso(w / TOPE); hecho('corre'); } } else if (k === 'mueve' && D && D[1] - y > 26) { D = null; const c = C[yo]; if (T > c.sal + AIRE && T > stun) { c.sal = T; falla = 0; hecho('salta'); w = Math.min(TOPE, w + .3); A.salto(); manda(); } } else if (k === 'sube') D = null; },
     camara(f) { if (f === 'cara') return [Math.sin(T * .5) * 2 - 2.4, 2.8, ZY - 8.4, 0, 1, ZY, 2.4]; if (fin) return [2.4, 3, ZY - 7, 0, 1, ZY, 3]; const c = C[sigo], v = Math.min(1, w / TOPE); return innerHeight > innerWidth ? [c.x + .5, 4.9 - v * .4, ZY + 6.3 + v * .7, c.x * .75, 1, ZY - 5.4, 5] : [c.x, 3.9, ZY + 6.2 + v * .6, c.x * .8, 1, ZY - 4, 5]; },
-    guia() { if (!m || !m.b[yo] || m.fin) return ['', '']; if (meta) return ['', '']; return C[yo].d < 32 ? ['Toca rápido para correr', m.hie ? 'Cuesta arrancar, pero luego resbalas' : 'Desliza hacia arriba para saltar'] : ['', '']; },
+    guia() { if (!m || !m.b[yo] || m.fin) return ['', '']; if (meta) return ['', '']; const c = C[yo], h = VALLAS.find(d => d > c.d + .3); if (h && (h - c.d) / (BASE + w) < CERCAV && T > c.sal + AIRE && (c.d < 32 || falla)) return ['¡Desliza hacia arriba!', 'Para saltar la valla']; return c.d < 32 ? ['Toca rápido para correr', m.hie ? 'Cuesta arrancar, pero luego resbalas' : 'Desliza hacia arriba para saltar'] : ['', '']; },
     hud() { if (!m || m.fin) return ''; return `<div class="sr-carrera"><s></s>${[...ids].sort((a, b) => (a === yo) - (b === yo)).filter(i => m.b[i]).map(i => `<i class="${i === yo ? 'me' : ''}" style="--c:${jug(i).color};left:${Math.round(C[i].d / META * 200) / 2}%">${cab(jug(i))}</i>`).join('')}</div>${m.b[yo] && !meta ? `<div class="sr-quedan bajo"><b>${lugar}.º</b></div>${vida(queda)}` : ''}`; },
     fuera: () => meta && T - meta > 1.2 ? `${lugar}.º en llegar: los demás aún corren` : '',
-    gesto() { if (!corro() || T < stun) return null; const c = C[yo], h = VALLAS.find(d => d > c.d + .3), f = h ? (h - c.d) / (BASE + w) : 9, x = innerWidth * .5, y = innerHeight * .76; if (T < c.sal + AIRE) return null; return f < .95 ? { k: 'desliza', id: 'salta', urge: falla > 1, p: .42 - (f - .27) * .55, x, y, dx: 0, dy: -innerHeight * .15 } : { k: 'toca', id: 'corre', dur: .4, x, y }; },
+    gesto() { if (!corro() || T < stun) return null; const c = C[yo], h = VALLAS.find(d => d > c.d + .3), f = h ? (h - c.d) / (BASE + w) : 9, x = innerWidth * .5, y = innerHeight * .76; if (T < c.sal + AIRE) return null; return f < CERCAV ? { k: 'desliza', id: 'salta', urge: falla > 0, p: .5 - (f - .3) * 1.8, x, y, dx: 0, dy: -innerHeight * .15 } : { k: 'toca', id: 'corre', dur: .4, x, y }; },
     estado: () => { const c = C[yo], h = VALLAS.find(d => d > c.d + .3); return { d: 'vallas', vivo: !!corro(), falta: h ? (h - c.d) / (BASE + w) : 9, aire: T < c.sal + AIRE }; },
     frame(dt, ahora) {
       T = ahora; const me = C[yo]; if (corro()) { w = Math.max(0, w - (w * firme(m.hie).roce) * dt); const v = T < stun ? 1.4 : BASE + w, d0 = me.d; me.v = v; me.d = Math.min(META, me.d + v * dt);

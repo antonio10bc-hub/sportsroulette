@@ -19,7 +19,7 @@ Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es 
 - Últimos 10 s: en baloncesto, tenis y pádel los puntos valen doble. En los de turnos no, porque premiaría esperar.
 - Práctica (`Room.practica`): una sala sin red contra bots, siempre al mismo deporte (`g.pr`).
 - Postal (`js/postal.js`): la imagen del resultado para compartir, dibujada en el móvil. La pantalla no se apaga en la sala (`despierta` en `app.js`).
-- `js/juego/mano.js`: la mano que enseña el gesto (la primera vez siempre; después, si no se hace nada). `js/juego/caras.js`: reacciones, dibujadas a cuadros en `dibujo.js`.
+- `js/juego/mano.js`: la mano que enseña el gesto (siempre que te toca y no estás tocando la pantalla). `js/juego/caras.js`: reacciones, dibujadas a cuadros en `dibujo.js`.
 - Tu personaje (tocando tu fila en la sala), igual que en Maleza: `js/editor.js` la ventana, `js/juego/aspecto.js` las listas, `js/juego/gorros.js` peinados y sombreros en cuadros y `js/juego/retrato.js` el muñeco y las miniaturas. Viaja en el `JOIN` (`look`), solo cambia en la sala y se guarda en el móvil. Quien no elige lleva uno que sale de su id.
 - La cabeza de cada uno va con su nombre en todas partes: `js/juego/cabeza.js` (`conCab` para HTML; `marca` y `rico` para textos que se escapan).
 - Calidad adaptable en `mundo.js`: tres niveles. Si los fotogramas van lentos baja uno (o de golpe al último si va ahogado) y ese móvil lo recuerda 7 días (`localStorage.calidad`). El último pinta más pequeño, sin sombras y con cartón liso; `?lite=1` lo fuerza y pone la clase `lite` en `body`. El aspecto está en `carton.js`. `boxGeo` no dibuja las caras pegadas entre cajas iguales.
