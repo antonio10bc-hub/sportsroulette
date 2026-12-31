@@ -37,7 +37,7 @@
 <section id="v-lobby" class="view">
   <header class="brand small"><h1>Sports Roulette</h1></header>
   <div class="sheet">
-    <div class="card players"><div class="ch"><span class="micro">Jugadores</span><span class="micro"><b id="count">0</b> de 20</span></div><ul id="list"></ul>
+    <div class="card players"><div class="ch"><span class="micro">Jugadores</span><button id="b-tabla" class="chip" hidden><svg class="copa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 3.5h10V10a5 5 0 0 1-10 0z" fill="#ffcf6e"/><path d="M7 5.5H3.5C3.5 9 5 10.5 7.4 11M17 5.5h3.5C20.5 9 19 10.5 16.6 11M12 15v4M8 20.5h8"/></svg>Clasificación</button><span class="micro"><b id="count">0</b> de 20</span></div><ul id="list"></ul>
       <div class="acts"><button id="share" class="btn olive">Invitar</button><button id="bot" class="btn warm">Añadir bot</button></div></div>
     <div id="opts" class="card opts"></div>
     <div class="go"><button id="start" class="btn gold big">¡A jugar!</button><p id="net"></p></div>
@@ -73,6 +73,8 @@
 <div id="pj" class="overlay" hidden></div>
 <div id="info" class="overlay" hidden><div class="card help" role="dialog" aria-label="Cómo se juega"><button class="help-close" aria-label="Cerrar">✕</button><div class="help-track"></div><div class="help-dots" aria-hidden="true"></div><button class="btn gold big help-next">Siguiente</button></div></div>
 <div id="deps" class="overlay" hidden><div class="card set" role="dialog" aria-label="Deportes de la partida"><div id="dep-h"></div><div id="dep-l"></div><button class="btn warm" id="dep-r" hidden>Volver a los de siempre</button><button class="btn gold" id="dep-x">Listo</button></div></div>
+<!-- Clasificación de la sala: suma de todas las partidas, desde que acaba la primera -->
+<div id="tabla" class="overlay" hidden><div class="card game" role="dialog" aria-label="Clasificación de la sala"><div class="game-in"><div><h2>Clasificación</h2><p id="tb-n"></p></div><ul id="tb-l"></ul></div><div class="game-foot"><button class="btn gold big" id="tb-x">Cerrar</button></div></div></div>
 <div id="practica" class="overlay" hidden><div class="card set" role="dialog" aria-label="Practicar"><h2>¿A qué practicas?</h2><div id="pr-lista" class="deps"></div><button class="btn warm" id="pr-x">Cerrar</button></div></div>
 <div id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>

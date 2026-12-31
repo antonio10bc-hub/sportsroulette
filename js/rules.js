@@ -15,7 +15,7 @@ export const newCode = (rnd = Math.random) => Array.from({ length: 5 }, () => AB
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
 const okOpt = (o, v) => o.valores.includes(v) || !!o.otro && Number.isInteger(v) && v >= o.otro.min && v <= o.otro.max;
-export const newRoom = () => ({ phase: 'lobby', opts: { ...Object.fromEntries(OPCIONES.map(o => [o.k, o.valor])), dep: [...J.BASE] }, left: 0, term: 1, rev: 0, round: 0, time: 0, after: 0, players: [], g: null });
+export const newRoom = () => ({ phase: 'lobby', opts: { ...Object.fromEntries(OPCIONES.map(o => [o.k, o.valor])), dep: [...J.BASE] }, left: 0, term: 1, rev: 0, round: 0, time: 0, after: 0, players: [], g: null, tabla: { n: 0, L: [] } });
 export const find = (room, id) => room.players.find(p => p.id === id);
 export const seated = room => room.players.filter(p => p.on || p.bot);
 export const ranking = room => [...room.players].sort((a, b) => b.score - a.score);
@@ -28,18 +28,26 @@ export function join(room, id, name, bot = false, look = null) {
   const old = find(room, id); if (old) { old.on = true; old.name = cleanName(name); if (room.phase === 'lobby') viste(room, old, look); return old; }
   if (room.players.length >= MAX) return null;
   const color = COLORS.find(c => !room.players.some(p => p.color === c));
-  const p = { id, name: cleanName(name), color, score: 0, on: true, bot, wins: 0 }; room.players.push(p); viste(room, p, look); if (room.g) J.entra?.(room, id); return p;
+  const p = { id, name: cleanName(name), color, score: 0, on: true, bot, wins: room.tabla?.L.find(e => e.id === id)?.wins || 0 }; room.players.push(p); viste(room, p, look); if (room.g) J.entra?.(room, id); return p;
 }
 export const addBot = room => { const free = J.BOTS.filter(b => !room.players.some(p => p.name === b)); return join(room, 'bot-' + Math.random().toString(36).slice(2, 8), free[Math.random() * free.length | 0] || 'Bot ' + (room.players.length + 1), true); };
-export const leave = (room, id) => { room.players = room.players.filter(p => p.id !== id); if (room.g) J.sale?.(room, id); };
+export const leave = (room, id) => { if (room.tabla && find(room, id)?.bot) room.tabla.L = room.tabla.L.filter(e => e.id !== id); room.players = room.players.filter(p => p.id !== id); if (room.g) J.sale?.(room, id); };
 export function start(room) {
   room.players = seated(room); if (room.players.length < MIN) return false;
   for (const p of room.players) p.score = 0;
   Object.assign(room, { phase: 'count', left: CUENTA, round: room.round + 1, time: 0, after: 0 }); room.g = J.nueva(room); return true;
 }
+// CLASIFICACIÓN DE LA SALA: lo que suma cada uno entre todas las partidas. Quien se va conserva lo suyo por si vuelve (los bots no). Si nadie ha puntuado, esa partida no cuenta
+const orden = (a, b) => b.pts - a.pts || b.wins - a.wins;
+function apunta(room) {
+  if (!room.players.some(p => p.score > 0)) return; const t = room.tabla ||= { n: 0, L: [] }; t.n++;
+  for (const p of room.players) { let e = t.L.find(q => q.id === p.id); if (!e) t.L.push(e = { id: p.id, pts: 0, n: 0 }); e.pts += p.score; e.n++; Object.assign(e, { name: p.name, color: p.color, wins: p.wins }); ponAspecto(e, p); }
+  if (t.L.length > MAX) t.L = t.L.sort((a, b) => !!find(room, b.id) - !!find(room, a.id) || orden(a, b)).slice(0, MAX);   // si no caben, salen primero los que ya no están
+}
+export const acumulada = room => (room.tabla?.L || []).map(e => { const p = find(room, e.id); return { ...e, ...p && { ...p, wins: e.wins }, fuera: !p }; }).sort(orden).map((e, i, L) => ({ ...e, pos: 1 + L.filter(q => orden(q, e) < 0).length }));   // nombre y aspecto, los de ahora
 export function finish(room) {   // se acabó: por tiempo, por reglas o porque el anfitrión la da por terminada
   if (room.phase !== 'count' && room.phase !== 'play') return false;
-  for (const p of tied(room)) p.wins++;
+  for (const p of tied(room)) p.wins++; apunta(room);
   room.phase = 'end'; room.left = room.after = 0; return true;
 }
 export function toLobby(room) { room.phase = 'lobby'; room.g = null; }
@@ -64,6 +72,7 @@ export function destacados(room) {
 export function sane(r) {
   return !!r && typeof r === 'object' && ['lobby', 'count', 'play', 'end'].includes(r.phase) && !!r.opts && OPCIONES.every(o => okOpt(o, r.opts[o.k])) && J.sanoDep(r.opts.dep) && [r.left, r.term, r.rev, r.round, r.time, r.after].every(Number.isFinite)
     && Array.isArray(r.players) && r.players.length <= MAX && r.players.every(p => p && typeof p.id === 'string' && /^[\w-]{1,24}$/.test(p.id) && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && sanoAspecto(p) && Number.isFinite(p.score) && Number.isFinite(p.wins))
+    && (r.tabla === undefined || !!r.tabla && Number.isInteger(r.tabla.n) && Array.isArray(r.tabla.L) && r.tabla.L.length <= MAX && r.tabla.L.every(e => e && typeof e.id === 'string' && typeof e.name === 'string' && e.name.length <= 14 && COLORS.includes(e.color) && sanoAspecto(e) && [e.pts, e.n, e.wins].every(Number.isFinite)))
     && (r.g === null ? r.phase === 'lobby' : !!r.g && typeof r.g === 'object' && J.sana(r.g));
 }
 export const saneFx = f => !!f && typeof f === 'object' && !!J.sanoFx(f);

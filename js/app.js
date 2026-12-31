@@ -26,11 +26,11 @@ const feed = (t, bad) => { const li = document.createElement('li'); li.textConte
 const name = id => S.room?.players.find(p => p.id === id)?.name || 'Alguien';
 const juego = createGame({ box: $('juego'), S, act: Room.act.juego, me: () => S.id, mine: Room.mine, A, pop, feed, buzz, name, otroDep: () => { quit(); elegir(true); } });
 const sure = (b, f) => { const t = b.textContent; let q; b.onclick = () => { clearTimeout(q); const off = () => { b.classList.remove('sure'); b.textContent = t; }; if (b.classList.contains('sure')) { off(); return f(); } b.classList.add('sure'); b.textContent = '¿Seguro? Toca otra vez'; q = setTimeout(off, 3500); }; };   // salir o terminar pide un segundo toque
-const fin = createFinal({ A, me: () => S.id, host: () => S.host, otra: () => { A.enter(); Room.act.lobby(); }, sal: () => quit(), sure, buzz, postal, say });
+const fin = createFinal({ A, me: () => S.id, host: () => S.host, tabla: () => tabla(true), otra: () => { A.enter(); Room.act.lobby(); }, sal: () => quit(), sure, buzz, postal, say });
 
 // ---------- pantallas ----------
 let count = 0, optKey = '', boardKey = '';
-const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('opts').innerHTML = optKey = ''; $('count').textContent = '…'; $('bot').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
+const waiting = t => { editor.cierra(false); listKey = $('list').innerHTML = $('opts').innerHTML = optKey = ''; $('count').textContent = '…'; $('bot').hidden = $('b-tabla').hidden = true; $('start').disabled = true; $('start').textContent = t; count = 0; };
 function show(v) { view = v; if (v === 'home') { ruleta?.viste(BASE); $('deps').hidden = true; } body.dataset.v = v; body.classList.toggle('solo', S.solo); refresh(); despierta(); }
 // PANTALLA ENCENDIDA mientras estás en una sala. El sistema la suelta al salir de la página: al volver se pide otra vez
 let vela = null, pide = false;
@@ -65,6 +65,14 @@ function otro(b) {
   let done = false; const end = ok => { if (done) return; done = true; const t = n.value.trim(), v = +t; n.remove(); optKey = ''; if (ok && t && !(Number.isInteger(v) && v >= o.otro.min && v <= o.otro.max)) say(`Entre ${o.otro.min} y ${o.otro.max} ${o.otro.u}`); else if (ok && t) { A.option(); Room.act.set(o.k, v); } if (S.room) render(S.room); };
   n.onkeydown = e => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') { e.stopPropagation(); end(false); } }; n.onblur = () => end(true);
 }
+// CLASIFICACIÓN DE LA SALA: suma de todas las partidas. Hay botón en la sala desde que acaba la primera, y en el final desde la segunda
+let tbKey = ''; const son = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+function tabla(on) { if (on === !$('tabla').hidden) return; on ? A.open() : A.close(); $('tabla').hidden = !on; tbKey = ''; if (on) { pintaTabla(); $('tabla').querySelector('.game-in').scrollTop = 0; $('tb-x').focus({ preventScroll: true }); } }
+function pintaTabla() {
+  if ($('tabla').hidden || !S.room) return; const h = R.acumulada(S.room).map(p => `<li class="fila ${p.id === S.id ? 'yo' : ''} ${p.fuera ? 'off' : ''}" style="--c:${p.color}"><span class="pos">${p.pos}</span>${cab(p)}<span class="nom"><b>${esc(p.name)}${p.id === S.id ? ' <var class="tu">(tú)</var>' : ''}</b><small>${son(p.n, 'partida', 'partidas')}${p.fuera ? ' · Ya no está' : ''}</small></span>${wins(p.wins)}<span class="pts">${p.pts}</span></li>`).join('');
+  $('tb-n').textContent = `Puntos sumados en ${son(S.room.tabla?.n || 0, 'partida', 'partidas')}`; if (h !== tbKey) $('tb-l').innerHTML = tbKey = h;
+}
+$('b-tabla').onclick = () => tabla(true); $('tb-x').onclick = () => tabla(false); $('tabla').onclick = e => { if (e.target === $('tabla')) tabla(false); };
 // jugadores: tocando tu fila cambias tu personaje. Hasta que lo abres una vez, un aviso te lo dice
 const VISTO = SLUG + '.personaje'; let visto = false; try { visto = !!localStorage.getItem(VISTO); } catch {}
 const row = p => { const n = `${cab(p)}<span>${esc(p.name)}</span>`, yo = p.id === S.id; return `<li class="player-row ${yo ? 'yo' : ''} ${yo && !visto ? 'nuevo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${yo ? `<button class="yo-b" aria-label="Cambiar tu personaje, ${esc(p.name)}">${n}${LAPIZ}</button>${visto ? '' : '<b class="pista" aria-hidden="true">¡Toca y cambia tu personaje!</b>'}` : n}${wins(p.wins)}${p.id === S.hostId ? '<em class="tag">Anfitrión</em>' : p.bot ? '<em class="tag">Bot</em>' : p.on ? '' : '<em class="tag">Sin red</em>'}${S.host && !yo ? `<button class="rm" data-rm="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}</li>`; };
@@ -77,18 +85,18 @@ const edit = () => { if (phase !== 'lobby' || !Room.mine()) return; visto = true
 function render(r) {
   ruleta?.viste(r.opts.dep); const seated = R.seated(r); if (r.phase !== phase) { const was = phase; phase = r.phase; onPhase(was); }
   if (r.phase === 'lobby') {
-    $('code').textContent = S.code; $('count').textContent = r.players.length; drawList(r); drawOpts(r); editor.pinta();
+    $('code').textContent = S.code; $('count').textContent = r.players.length; $('b-tabla').hidden = !r.tabla?.n; drawList(r); drawOpts(r); editor.pinta();
     $('bot').hidden = !S.host || r.players.length >= R.MAX; const few = seated.length < R.MIN; $('start').disabled = !S.host || few; $('start').textContent = !S.host ? 'Espera al anfitrión' : few ? R.MIN - seated.length > 1 ? `Faltan ${R.MIN - seated.length} jugadores` : 'Falta otro jugador' : '¡A jugar!';
     if (count && r.players.length !== count) r.players.length > count ? A.join(r.players.at(-1).bot) : A.leave(); if (r.players.length > count) $('list').scrollTop = 1e4; count = r.players.length;   // que se vea al que acaba de entrar
   } else count = 0;
   const bo = R.ranking(r).map(p => `<li class="${p.id === S.id ? 'me' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span>${esc(p.name)}${p.id === S.id ? ' (tú)' : ''}</span>${wins(p.wins)}<b>${p.score}</b></li>`).join(''); if (bo !== boardKey) $('board').innerHTML = boardKey = bo;
   drawGame(); if (r.phase === 'play' && r.g) juego.state(r);
-  if (r.phase === 'end') fin.pie();
+  if (r.phase === 'end') fin.pie(); pintaTabla();
 }
 function onPhase(was) {
   game(false); if (phase !== 'lobby') { editor.cierra(); $('deps').hidden = true; } if (phase !== 'end') fin.para();
   if (phase === 'lobby') { juego.clear(); optKey = ''; show('lobby'); }
-  if (phase === 'count' || phase === 'play') { settings(false); help.close(); if (phase === 'count' || was !== 'count') { secs = -1; hintKey = ''; $('big').textContent = $('pop').innerHTML = $('feed').innerHTML = ''; juego.begin(S.room); } show('play'); }
+  if (phase === 'count' || phase === 'play') { tabla(false); settings(false); help.close(); if (phase === 'count' || was !== 'count') { secs = -1; hintKey = ''; $('big').textContent = $('pop').innerHTML = $('feed').innerHTML = ''; juego.begin(S.room); } show('play'); }
   if (phase === 'end') { settings(false); juego.clear(); $('pop').innerHTML = $('feed').innerHTML = ''; show('end'); fin.empieza(S.room); }
   A.play(phase); if (phase === 'play' && was === 'count') A.count(0);
 }
@@ -104,7 +112,7 @@ async function update(odd) {
 }
 function refresh() { if (stale && (view === 'home' ? !$('name').matches(':focus') : view === 'lobby' && !editor.abierto)) { sessionStorage.setItem(SLUG + '.upd', stale); stale = false; location.reload(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { update(); despierta(); } }); $('name').addEventListener('blur', () => setTimeout(refresh, 400));
-function goHome() { editor.cierra(false); settings(false); game(false); fin.para(); juego.clear(); show('home'); A.play(''); }
+function goHome() { tabla(false); editor.cierra(false); settings(false); game(false); fin.para(); juego.clear(); show('home'); A.play(''); }
 
 // ---------- botones ----------
 const nameOf = () => { const n = R.cleanName($('name').value); try { localStorage.setItem(SLUG + '.name', n); } catch {} return n; };
@@ -149,7 +157,7 @@ function elegir(on) { if (on === !$('practica').hidden) return; on ? A.open() : 
 $('pr-lista').innerHTML = Object.keys(DEPORTES).map(d => `<button data-d="${d}">${icono(d)}<span>${esc(NOMBRES[d])}</span></button>`).join('');
 $('solo').onclick = () => elegir(true); $('pr-x').onclick = () => elegir(false); $('g-solo').onclick = () => quit();
 $('practica').onclick = e => { if (e.target === $('practica')) return elegir(false); const b = e.target.closest('[data-d]'); if (!b) return; elegir(false); A.enter(); phase = ''; Room.practica(nameOf(), b.dataset.d, esEspecial(b.dataset.d) ? 3 : 1); };
-addEventListener('keydown', e => { if (e.key === 'Escape') { elegir(false); if (cambia >= 0) { cambia = -1; pintaDeps(); } else deps(false); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { tabla(false); elegir(false); if (cambia >= 0) { cambia = -1; pintaDeps(); } else deps(false); } });
 
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input')) mute(); });   // M: silencio total, menos al escribir
