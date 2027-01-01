@@ -21,8 +21,10 @@
 @keyframes sr-cae{0%{transform:translateY(-60px);opacity:0}}@keyframes sr-sube{0%{transform:translateY(120%)}}@keyframes sr-late{0%{transform:scale(.7)}60%{transform:scale(1.08)}}@keyframes sr-marco{0%{transform:scale(1.15);opacity:0}}@keyframes sr-der{0%{transform:translateX(105%)}}@keyframes sr-izq{0%{transform:translateX(-105%)}}@keyframes sr-vs{0%{transform:scale(2.6);opacity:0}}@keyframes sr-fuera{to{transform:scale(.4);opacity:0}}
 @media(max-height:480px){.sr-tira{height:44px}.sr-tira b{font-size:28px}.sr-arriba{top:10px;left:40%}.sr-abajo{bottom:8px;right:40%}.sr-medio{right:60%;top:36%}.sr-duelo.todos .sr-abajo{right:70%}.sr-dep{gap:4px;padding:0 10px}.sr-dep .ico{width:36px;height:36px}.sr-dep b{font-size:26px}.sr-dep small{font-size:14px}.sr-ronda{top:8px;justify-content:start;left:16px}.sr-rival{bottom:10px;left:auto;right:12px;translate:none;min-width:220px}.sr-fin{top:14px;right:50%;padding:0 16px;font-size:34px}.sr-tabla{left:auto;right:64px;translate:none;width:46vw;bottom:8px}.sr-tabla li{height:26px}}
 @media(prefers-reduced-motion:reduce){#juego *{animation-duration:.01s!important;animation-delay:0s!important}}
-[data-v=home] #v-home .brand{justify-content:flex-start;padding-top:calc(66px + var(--t))}
-@media(max-height:760px) and (orientation:portrait){#v-home .brand p{margin-top:22px;font-size:min(22px,6vw);white-space:nowrap}}
+#portada{display:none;position:fixed;inset:0;width:100%;height:100%}[data-v=home] #portada:not([hidden]){display:block}
+[data-v=home] #v-home .brand{justify-content:flex-start;padding-top:calc(66px + var(--t))}#v-home .brand p{margin-top:24px}
+@media(min-width:520px) and (min-height:760px){#v-home .brand{padding-bottom:min(230px,22vh)}}
+@media(max-height:760px) and (orientation:portrait){#v-home .brand{padding-top:calc(60px + var(--t));padding-bottom:0}#v-home .brand h1{font-size:min(66px,19vw)}#v-home .sheet{gap:14px;padding-top:20px;padding-bottom:calc(14px + var(--b))}#v-home .brand p{margin-top:16px;font-size:min(22px,6vw);white-space:nowrap}}
 @media(orientation:landscape){.sr-ronda{justify-content:start;left:24px}}
 /* marcadores de cada deporte */
 .sr-hud{position:absolute;inset:0;pointer-events:none}.sr-marc small{font:700 13px/1 Fredoka;opacity:.8}

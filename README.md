@@ -33,5 +33,5 @@ Un deporte, un rival, un minuto. De 2 a 20 jugadores, cada uno en su móvil. Es 
 1. Hecha: base, bolos y tenis. 2. Hecha: tiro con arco, baloncesto, golf, pádel, comba gigante y vallas. 3. Hecha: caras, música, icono, ayuda y móviles flojos. Publicado en https://sportsroulette.fun. Pendiente: probar entre móviles reales.
 
 ## Dónde está cada cosa
-- **Lo propio de este juego:** `js/juego/` (`reglas`, `pantalla`, `textos`, `fondo`, `piloto`), `css/juego.css`, `img/ayuda/`, `icons/`, `img/enlace.jpg` y los momentos de sonido al final de `js/audio.js`.
+- **Lo propio de este juego:** `js/juego/` (`reglas`, `pantalla`, `textos`, `fondo`, `portada` con su dibujador `cubos`, `piloto`), `css/juego.css`, `img/ayuda/`, `icons/`, `img/enlace.jpg` y los momentos de sonido al final de `js/audio.js`.
 - **Base común (no tocar salvo para mejorarla en todos):** `js/app.js` pantallas, `js/room.js` anfitrión y relevo, `js/network.js` red, `js/rules.js` sala, `js/final.js` final de partida, `css/base.css` estilo, `js/audio-player.js` sonido.
